@@ -3,6 +3,7 @@ package io.github.ayfri.data
 import androidx.compose.runtime.Composable
 import com.varabyte.kobweb.compose.css.*
 import com.varabyte.kobweb.silk.components.icons.lucide.LucideGitBranch
+import com.varabyte.kobweb.silk.components.icons.lucide.LucideGitCommitHorizontal
 import com.varabyte.kobweb.silk.components.icons.lucide.LucideHistory
 import com.varabyte.kobweb.silk.components.icons.lucide.LucideStar
 import io.github.ayfri.AppStyle
@@ -12,6 +13,7 @@ import io.github.ayfri.utils.renderWhenVisible
 import io.github.ayfri.utils.size
 import org.jetbrains.compose.web.css.*
 import org.jetbrains.compose.web.css.AlignItems
+import org.jetbrains.compose.web.css.JustifyContent
 import org.jetbrains.compose.web.dom.*
 import kotlin.js.Date
 
@@ -60,11 +62,22 @@ fun ProjectCard(repository: GitHubRepository) {
 
 		TagList(repository.topics.asList(), max = 3)
 
-		Span({
-			classes("updated")
+		Div({
+			classes("meta")
 		}) {
-			LucideHistory()
-			Text(" Updated ${formatRelativeTime(repository.updatedAt)}")
+			Span({
+				classes("updated")
+			}) {
+				LucideHistory()
+				Text(" Updated ${formatRelativeTime(repository.updatedAt)}")
+			}
+
+			Span({
+				classes("commits")
+			}) {
+				LucideGitCommitHorizontal()
+				Text("${repository.commitsCount} commits")
+			}
 		}
 	}
 }
@@ -154,7 +167,7 @@ object DataStyle : StyleSheet() {
 			}
 		}
 
-		group(className("language"), className("stats"), className("updated")) style {
+		group(className("language"), className("stats"), className("updated"), className("commits")) style {
 			alignItems(AlignItems.Center)
 			color(Color(AppStyle.TEXT_MUTED_COLOR))
 			display(DisplayStyle.Flex)
@@ -181,7 +194,11 @@ object DataStyle : StyleSheet() {
 			property("-webkit-box-orient", "vertical")
 		}
 
-		className("updated") style {
+		className("meta") style {
+			display(DisplayStyle.Flex)
+			flexWrap(FlexWrap.Wrap)
+			gap(.4.cssRem, .9.cssRem)
+			justifyContent(JustifyContent.SpaceBetween)
 			marginTop(autoLength)
 		}
 	}
