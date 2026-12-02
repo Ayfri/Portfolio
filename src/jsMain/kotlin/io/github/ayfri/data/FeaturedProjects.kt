@@ -39,6 +39,14 @@ val featuredProjects = listOf(
 		liveUrl = "https://kore.ayfri.com",
 	),
 	FeaturedProject(
+		name = "Lithe",
+		tagline = "Single-file components for Kotlin: write the HTML with the Kotlin right next to it, rendered at build time and hydrated by a fine-grained runtime, no virtual DOM.",
+		image = "projects/lithe.avif",
+		repository = "Ayfri/lithe",
+		tags = listOf("Kotlin", "Single-file components", "SSG", "Gradle plugin"),
+		liveUrl = "https://lithe.ayfri.com",
+	),
+	FeaturedProject(
 		name = "4k-minecraft",
 		tagline = "Minecraft remade in one HTML file of 4096 bytes: a 1024x1024x128 world generated and ray-marched by a single WebGPU compute shader.",
 		image = "projects/4k-minecraft.avif",
