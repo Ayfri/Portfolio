@@ -26,6 +26,15 @@ import org.jetbrains.compose.web.css.AlignItems
 import org.jetbrains.compose.web.dom.*
 import org.w3c.dom.url.URLSearchParams
 
+/** Dates are ISO 8601 strings, so comparing them as text orders them chronologically. */
+private enum class ProjectSort(val label: String, val comparator: Comparator<GitHubRepository>) {
+	Stars("Stars", compareByDescending(GitHubRepository::stargazersCount)),
+	Name("Name", compareBy(String.CASE_INSENSITIVE_ORDER, GitHubRepository::name)),
+	CreationDate("Creation Date", compareByDescending(GitHubRepository::createdAt)),
+	LastUpdated("Last Updated", compareByDescending(GitHubRepository::updatedAt)),
+	Commits("Commits", compareByDescending(GitHubRepository::commitsCount)),
+}
+
 @Page
 @Composable
 fun Projects() {
@@ -58,13 +67,15 @@ fun Projects() {
 		var selectedLanguage by remember { mutableStateOf("") }
 		var selectedUser by remember { mutableStateOf(searchParams.get("user") ?: "") }
 
-		val filteredRepos = remember(allRepos, searchQuery, tagFilter, selectedLanguage, selectedUser) {
+		var sort by remember { mutableStateOf(ProjectSort.Stars) }
+
+		val filteredRepos = remember(allRepos, searchQuery, tagFilter, selectedLanguage, selectedUser, sort) {
 			allRepos.filter { repo ->
 				(searchQuery.isEmpty() || repo.name.contains(searchQuery, true) || repo.description?.contains(searchQuery, true) == true) &&
 					(tagFilter.isEmpty() || tagFilter in repo.topics) &&
 					(selectedLanguage.isEmpty() || repo.language == selectedLanguage) &&
 					(selectedUser.isEmpty() || repo.owner.login == selectedUser)
-			}
+			}.sortedWith(sort.comparator.then(compareBy(String.CASE_INSENSITIVE_ORDER, GitHubRepository::fullName)))
 		}
 
 		/** The first run only normalizes the landing URL, so it replaces the history entry instead of needing a second Back press. */
@@ -107,6 +118,20 @@ fun Projects() {
 								if (language == selectedLanguage) selected()
 							}) {
 								Text("$language ($count)")
+							}
+						}
+					}
+
+					Select({
+						classes(AppStyle.input)
+						attr("aria-label", "Sort by")
+						onChange { event -> sort = ProjectSort.entries.first { it.name == event.target.value } }
+					}) {
+						ProjectSort.entries.forEach { option ->
+							Option(option.name, {
+								if (option == sort) selected()
+							}) {
+								Text("Sort: ${option.label}")
 							}
 						}
 					}
