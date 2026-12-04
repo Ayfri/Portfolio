@@ -13,6 +13,7 @@ import io.github.ayfri.components.IconLabel
 import io.github.ayfri.components.SearchField
 import io.github.ayfri.components.countedByFrequency
 import io.github.ayfri.data.DataStyle
+import io.github.ayfri.data.GITHUB_PROFILE
 import io.github.ayfri.data.GitHubRepository
 import io.github.ayfri.data.ProjectCard
 import io.github.ayfri.data.portfolioData
@@ -98,6 +99,18 @@ fun Projects() {
 				Text("Projects")
 			}
 
+			P({
+				classes(ProjectsStyle.intro)
+			}) {
+				Text(
+					"My open-source projects and the ones I contributed to, read from GitHub every week. " +
+						"${allRepos.size} of the ${portfolio.stats.repositories} repositories are listed here, those with more than one star or with " +
+						"activity in the last three years. The others are on "
+				)
+				A(GITHUB_PROFILE) { Text("my GitHub profile") }
+				Text(".")
+			}
+
 			Div({
 				classes(AppStyle.card, ProjectsStyle.filters)
 			}) {
@@ -124,6 +137,22 @@ fun Projects() {
 
 					Select({
 						classes(AppStyle.input)
+						attr("aria-label", "Owner")
+						onChange { selectedUser = it.target.value }
+					}) {
+						Option("") { Text("All owners") }
+
+						allUsers.forEach { (user, count) ->
+							Option(user, {
+								if (user == selectedUser) selected()
+							}) {
+								Text("$user ($count)")
+							}
+						}
+					}
+
+					Select({
+						classes(AppStyle.input)
 						attr("aria-label", "Sort by")
 						onChange { event -> sort = ProjectSort.entries.first { it.name == event.target.value } }
 					}) {
@@ -137,8 +166,7 @@ fun Projects() {
 					}
 				}
 
-				ChipGroup("Popular tags", { LucideTags() }, allTags.take(10), tagFilter) { tagFilter = it }
-				ChipGroup("Users and organizations", { LucideUsers() }, allUsers, selectedUser) { selectedUser = it }
+				ChipGroup("Tags", { LucideTags() }, allTags.take(16), tagFilter) { tagFilter = it }
 			}
 
 			P({
@@ -174,21 +202,62 @@ fun Projects() {
 }
 
 object ProjectsStyle : StyleSheet() {
+	val intro by style {
+		color(Color(AppStyle.TEXT_MUTED_COLOR))
+		fontSize(1.1.cssRem)
+		margin(0.px, 0.px, 1.4.cssRem)
+		maxWidth(44.cssRem)
+
+		"a" {
+			color(Color(AppStyle.LINK_COLOR))
+		}
+	}
+
+	/** Two short rows, the controls then the tags, so the project cards start in the first screen. */
 	val filters by style {
 		display(DisplayStyle.Flex)
 		flexDirection(FlexDirection.Column)
-		gap(1.25.cssRem)
-		padding(1.25.cssRem)
+		gap(.75.cssRem)
+		padding(.9.cssRem, 1.cssRem)
+
+		desc(self, className(FiltersStyle.chipGroup)) style {
+			alignItems(AlignItems.Center)
+			flexDirection(FlexDirection.Row)
+			gap(.75.cssRem)
+			minWidth(0.px)
+		}
+
+		desc(self, className(FiltersStyle.label)) style {
+			whiteSpace(WhiteSpace.NoWrap)
+		}
+
+		/** One scrolling line instead of wrapped rows, faded at the right edge to show that more tags follow. */
+		desc(self, className(FiltersStyle.chips)) style {
+			flexWrap(FlexWrap.Nowrap)
+			minWidth(0.px)
+			paddingBottom(2.px)
+			property("mask-image", "linear-gradient(to right, black calc(100% - 2.5rem), transparent)")
+			property("overflow-x", "auto")
+			property("scrollbar-width", "none")
+		}
+
+		desc(desc(self, className(FiltersStyle.chips)), type("button")) style {
+			flexShrink(0)
+		}
 	}
 
 	val searchRow by style {
 		display(DisplayStyle.Flex)
 		flexWrap(FlexWrap.Wrap)
-		gap(.75.cssRem)
+		gap(.6.cssRem)
+
+		"select" {
+			flex("0 1 auto")
+		}
 	}
 
 	val resultsCount by style {
-		margin(1.25.cssRem, 0.px)
+		margin(.75.cssRem, 0.px)
 		textAlign(TextAlign.Right)
 	}
 
