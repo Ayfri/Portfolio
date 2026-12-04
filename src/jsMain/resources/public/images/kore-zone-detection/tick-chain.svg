@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 250" width="960" height="250" role="img" aria-label="The tick function runs the execute chain once per player: as every player, at the player position, if the predicate matches, run the player_detected function">
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 L9 5 L1 9 Z" fill="#A7A0BD"/></marker>
+</defs>
+<rect width="960" height="250" rx="12" fill="#0B0916"/>
+<g font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" fill="#A7A0BD">
+<text x="24" y="38" fill="#ECE9F5" font-size="16" font-weight="600">One pass of the execute chain, for every player, every tick</text>
+
+<rect x="24" y="64" width="160" height="104" rx="8" fill="#15122A" stroke="#D9CCFF38"/>
+<text x="104" y="92" text-anchor="middle" font-family="'JetBrains Mono', Consolas, ui-monospace, monospace" font-size="15" fill="#A67CF5">tick</text>
+<text x="104" y="118" text-anchor="middle">runs 20 times</text>
+<text x="104" y="138" text-anchor="middle">per second</text>
+
+<rect x="212" y="64" width="160" height="104" rx="8" fill="#15122A" stroke="#D9CCFF38"/>
+<text x="292" y="92" text-anchor="middle" font-family="'JetBrains Mono', Consolas, ui-monospace, monospace" font-size="15" fill="#3EE6F0">as @a</text>
+<text x="292" y="118" text-anchor="middle">one run per player,</text>
+<text x="292" y="138" text-anchor="middle">executor is that player</text>
+
+<rect x="400" y="64" width="160" height="104" rx="8" fill="#15122A" stroke="#D9CCFF38"/>
+<text x="480" y="92" text-anchor="middle" font-family="'JetBrains Mono', Consolas, ui-monospace, monospace" font-size="15" fill="#3EE6F0">at @s</text>
+<text x="480" y="118" text-anchor="middle">position is where</text>
+<text x="480" y="138" text-anchor="middle">that player stands</text>
+
+<rect x="588" y="64" width="160" height="104" rx="8" fill="#15122A" stroke="#D9CCFF38"/>
+<text x="668" y="92" text-anchor="middle" font-family="'JetBrains Mono', Consolas, ui-monospace, monospace" font-size="15" fill="#A67CF5">if predicate</text>
+<text x="668" y="118" text-anchor="middle">x -20..20, y 40..80,</text>
+<text x="668" y="138" text-anchor="middle">z -20..20</text>
+
+<rect x="776" y="64" width="160" height="104" rx="8" fill="#EE74F22a" stroke="#EE74F2" stroke-width="2"/>
+<text x="856" y="92" text-anchor="middle" font-family="'JetBrains Mono', Consolas, ui-monospace, monospace" font-size="15" fill="#EE74F2">run function</text>
+<text x="856" y="118" text-anchor="middle" fill="#ECE9F5">player_detected</text>
+<text x="856" y="138" text-anchor="middle">tellraw to everyone</text>
+
+<g stroke="#A7A0BD" stroke-width="2" marker-end="url(#arrow)">
+<line x1="188" y1="116" x2="208" y2="116"/>
+<line x1="376" y1="116" x2="396" y2="116"/>
+<line x1="564" y1="116" x2="584" y2="116"/>
+<line x1="752" y1="116" x2="772" y2="116"/>
+</g>
+
+<path d="M668 172 V206 H292 V178" fill="none" stroke="#A7A0BD" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="480" y="228" text-anchor="middle">predicate fails: nothing runs, the chain moves on to the next player</text>
+</g>
+</svg>

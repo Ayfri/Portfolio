@@ -4,25 +4,23 @@ title: Creating an Hello World Datapack with Kore
 description: Learn how to create a simple Minecraft datapack that displays a "Hello World" message using the Kore library.
 keywords: minecraft, datapack, kore, kotlin, tutorial, kotlin datapack tutorial, minecraft datapack for beginners, kore library
 date-created: 2024-05-19
-date-modified: 2026-06-23
+date-modified: 2026-12-04
 root: .layouts.ArticleLayout
 image: /images/articles/kore-hello-world.webp
 routeOverride: /articles/kore-hello-world/index
 ---
 
-Welcome to the world of Minecraft datapack creation! If you've ever wanted to create your own Minecraft datapack but felt limited by
-traditional tools, Kore, a Kotlin-based library, is here to make the process easier and more efficient. In this article, we'll guide you
-through creating a simple datapack that displays a "Hello World" message in the chat when the game loads. We'll show you how to do this
-using traditional commands and then how to achieve the same result using Kore.
+This tutorial builds a datapack that writes "Hello World" in the chat when the game loads. First by hand, with a few files and commands,
+then with [Kore](https://kore.ayfri.com), a Kotlin library that generates those same files from code.
 
 ## Prerequisites
 
 Before we begin, make sure you have the following:
 
-- Minecraft Java Edition installed.
+- Minecraft Java Edition 26.3 installed.
 - A basic understanding of Minecraft commands.
-- Kotlin and a Kotlin-compatible IDE (like IntelliJ IDEA or Pycharm) installed.
-- Kore library set up in your Kotlin project.
+- JDK 25 or higher, and a Kotlin-compatible IDE like IntelliJ IDEA.
+- Kore set up in a Kotlin project, the [Kore Template](https://github.com/Kore-Minecraft/Kore-Template) is the quickest way.
 
 Check [Kore Introduction](https://ayfri.com/articles/kore-introduction/) for more information on how to set up Kore in your Kotlin project.
 
@@ -30,8 +28,7 @@ Check [Kore Introduction](https://ayfri.com/articles/kore-introduction/) for mor
 
 ### Step 1: Setting Up the Datapack Folder
 
-1. Navigate to your Minecraft saves folder. This is usually located
-   at `C:\\Users\\[Your Username]\\AppData\\Roaming\\.minecraft\\saves\\[Your World Name]`.
+1. Navigate to your Minecraft saves folder. This is usually located at `%APPDATA%\.minecraft\saves\[Your World Name]` on Windows.
 2. Inside your world folder, create a new folder named `datapacks`.
 3. Inside the `datapacks` folder, create a new folder for your datapack. Let's name it `hello_world`.
 
@@ -41,14 +38,14 @@ Check [Kore Introduction](https://ayfri.com/articles/kore-introduction/) for mor
    ```json
    {
         "pack": {
-            "min_format": 94,
-            "max_format": 94,
+            "min_format": 121,
+            "max_format": 121,
             "description": "Hello World Datapack"
         }
    }
    ```
-   > Since 1.21.9, `pack.mcmeta` uses `min_format`/`max_format` instead of the old single `pack_format` integer. `94` is the data pack
-   > format for 1.21.11.
+   > Since 1.21.9, `pack.mcmeta` uses `min_format`/`max_format` instead of the old single `pack_format` integer. `121` is the data pack
+   > format of Minecraft 26.3.
 
 2. Create a folder named `data` inside the `hello_world` folder.
 3. Inside the `data` folder, create another folder named `minecraft`.
@@ -69,9 +66,19 @@ Check [Kore Introduction](https://ayfri.com/articles/kore-introduction/) for mor
 1. Inside the `data` folder, create a new folder named `hello_world`.
 2. Inside the `hello_world` folder, create a folder named `function`.
 3. Inside the `function` folder, create a file named `load.mcfunction` with the following content:
-    ```llvm
+    ```mcfunction
     tellraw @a {"text":"Hello World","color":"green"}
     ```
+
+The folder now looks like this:
+
+```text
+hello_world/
+├── pack.mcmeta
+└── data/
+    ├── minecraft/tags/function/load.json
+    └── hello_world/function/load.mcfunction
+```
 
 ### Step 4: Loading the Datapack
 
@@ -83,49 +90,45 @@ Check [Kore Introduction](https://ayfri.com/articles/kore-introduction/) for mor
 
 ### Step 1: Setting Up Your Kotlin Project
 
-1. Create a new Kotlin project in your IDE.
-2. Add the Kore library to your project. You can find the setup instructions on
-   the [Kore README](https://github.com/Ayfri/Kore/blob/master/README.md#getting-started). Or use
-   the [Kore Template](https://github.com/Kore-Minecraft/Kore-Template).
+1. Open the [Kore Template](https://github.com/Kore-Minecraft/Kore-Template) ("Use this template" on GitHub, or clone it) in your IDE.
+2. In `build.gradle.kts`, set `packName = "hello_world"` and `worlds` to the name of your world. `./gradlew koreWorlds` lists the world names
+   Minecraft knows about.
+
+To add Kore to an existing project instead, follow the [Getting Started](https://kore.ayfri.com/docs/getting-started) page.
 
 ### Step 2: Creating the Datapack with Kore
 
-1. Create a new Kotlin file in your project. Let's name it `HelloWorldDatapack.kt`.
-2. Add the following code to create the datapack:
-   ```kotlin
-   import io.github.ayfri.kore.arguments.chatcomponents.textComponent
-   import io.github.ayfri.kore.arguments.colors.Color
-   import io.github.ayfri.kore.arguments.types.literals.allPlayers
-   import io.github.ayfri.kore.commands.tellraw
-   import io.github.ayfri.kore.dataPack
-   import io.github.ayfri.kore.functions.load
-   import io.github.ayfri.kore.pack.pack
-   import kotlin.io.path.Path
+Replace the content of `src/main/kotlin/Main.kt` with the following code:
 
-   fun main() {
-	   val datapack = dataPack("hello_world") {
-		   pack {
-			   description = textComponent("Hello World Datapack")
-		   }
+```kotlin
+import io.github.ayfri.kore.arguments.chatcomponents.textComponent
+import io.github.ayfri.kore.arguments.colors.Color
+import io.github.ayfri.kore.arguments.types.literals.allPlayers
+import io.github.ayfri.kore.commands.tellraw
+import io.github.ayfri.kore.dataPack
+import io.github.ayfri.kore.functions.load
+import io.github.ayfri.kore.pack.pack
+import io.github.ayfri.kore.path
 
-		   load {
-			   tellraw(allPlayers(), textComponent {
-				   text ="Hello World"
-				   color = Color.GREEN
-			   })
-		   }
+fun main() {
+	dataPack("hello_world") {
+		// The Gradle plugin passes its output directory here, `out` is the fallback when running `main` from the IDE.
+		path(System.getProperty("kore.output") ?: "out")
 
-		   path = Path("path/to/your/minecraft/saves/[Your World Name]/datapacks")
-	   }
+		pack {
+			description = textComponent("Hello World Datapack")
+		}
 
-	   datapack.generateZip()
-   }
-   ```
+		load {
+			tellraw(allPlayers(), "Hello World", Color.GREEN)
+		}
+	}.generate()
+}
+```
 
 ### Step 3: Running the Kotlin Code
 
-1. Run the `HelloWorldDatapack.kt` file in your IDE.
-2. This will generate the datapack files and save them to the specified path.
+Run `./gradlew koreRun`. It runs `main`, generates the datapack and copies it into the worlds listed in `kore { worlds }`.
 
 ### Step 4: Loading the Datapack
 
@@ -135,15 +138,22 @@ Check [Kore Introduction](https://ayfri.com/articles/kore-introduction/) for mor
 
 ### Under the Hood
 
-Kore will generate the necessary files for your datapack based on the code you provide. The `load` function will create a function with a
-random name and add the `tellraw` command to it. So you don't need to worry about naming the function or creating the function file, this
-simplifies the process for beginners. The `pack` function will create the `pack.mcmeta` file with the specified description and format.
-The `dataPack` function will create the necessary folders and files for the datapack. The `generateZip` function will generate a zip file
-containing the datapack files.
+Each part of the Kotlin code writes one of the files you made by hand:
+
+| Kotlin | Generated file |
+|--------|----------------|
+| `dataPack("hello_world")` | The `hello_world` folder and the `hello_world` namespace |
+| `pack { ... }` | `pack.mcmeta`, with the description and the data pack format of the Minecraft version your Kore release targets |
+| `load { ... }` | `data/minecraft/tags/function/load.json`, which points to the function below |
+| The body of `load { ... }` | `data/hello_world/function/generated_scopes/load_<hash>.mcfunction`, holding the `tellraw` line |
+
+You never name the function: `load` without a name calls it `load_` followed by a hash of its content, and puts it in `generated_scopes`.
+Pass a name, `load("main") { ... }`, to get `generated_scopes/main.mcfunction` instead. `generate()` writes the folder, `generateZip()` would write a
+`hello_world.zip` that Minecraft loads the same way.
 
 ## Conclusion
 
-In this article, we've shown you how to create a simple Minecraft datapack that displays a "Hello World" message in the chat when the game
-loads. We demonstrated how to achieve this using traditional commands and then how to simplify the process using the Kore library in Kotlin.
-Kore makes it easier to write cleaner, more maintainable code for your Minecraft datapacks. For more detailed information and advanced
-features, be sure to check out the Kore documentation and explore the Kore repository on GitHub. Happy coding!
+The datapack you wrote by hand is three files and a folder tree. The Kore version is one Kotlin file where the folders, the tag and the
+function name are handled for you, and where commands are typed Kotlin calls, so a typo is a compile error instead of a line the game skips. The
+[Kore documentation](https://kore.ayfri.com/docs/getting-started) and the [repository](https://github.com/Ayfri/Kore) cover the rest, the
+[timer](/articles/kore-timer/) and [zone detection](/articles/kore-zone-detection/) tutorials are the next step.

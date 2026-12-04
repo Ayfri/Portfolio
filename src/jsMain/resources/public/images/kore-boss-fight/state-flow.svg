@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 260" width="960" height="260" role="img" aria-label="The three states of the fight and what moves the pack from one to the next">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#A7A0BD"/></marker>
+</defs>
+<rect width="960" height="260" rx="12" fill="#0B0916"/>
+<g transform="translate(0 -30)">
+<g font-family="'JetBrains Mono', Consolas, ui-monospace, monospace" font-size="18" text-anchor="middle">
+<rect x="60" y="70" width="200" height="60" rx="10" fill="#4a3a74" stroke="#A67CF5" stroke-width="2"/>
+<text x="160" y="106" fill="#ECE9F5">lobby</text>
+<rect x="380" y="70" width="200" height="60" rx="10" fill="#2f4f6a" stroke="#3EE6F0" stroke-width="2"/>
+<text x="480" y="106" fill="#ECE9F5">fighting</text>
+<rect x="700" y="70" width="200" height="60" rx="10" fill="#4a3a74" stroke="#EE74F2" stroke-width="2"/>
+<text x="800" y="106" fill="#ECE9F5">victory</text>
+</g>
+<g stroke="#A7A0BD" stroke-width="2" fill="none">
+<path d="M262 100H378" marker-end="url(#a)"/>
+<path d="M582 100H698" marker-end="url(#a)"/>
+<path d="M800 132V170Q800 182 788 182H492Q480 182 480 170V134" marker-end="url(#a)"/>
+</g>
+<g font-family="'JetBrains Mono', Consolas, ui-monospace, monospace" font-size="14" text-anchor="middle">
+<text x="320" y="88" fill="#3EE6F0">start_fight</text>
+<text x="640" y="88" fill="#EE74F2">win_fight</text>
+<text x="640" y="172" fill="#3EE6F0">start_fight</text>
+</g>
+<g font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13.5" fill="#A7A0BD" text-anchor="middle">
+<text x="320" y="120">a player runs it</text>
+<text x="640" y="120">boss gone</text>
+<text x="640" y="202">play again</text>
+<text x="160" y="222">set on every load</text>
+<text x="480" y="222">tick loop keeps the bar shown</text>
+<text x="480" y="242">and looks for the boss tag</text>
+<text x="800" y="222">bar hidden, particle burst,</text>
+<text x="800" y="242">message to all players</text>
+<text x="480" y="282" font-size="12.5">the state is a number on the #game_state holder of the kore_state objective</text>
+</g>
+</g>
+</svg>

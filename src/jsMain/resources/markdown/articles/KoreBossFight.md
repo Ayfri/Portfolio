@@ -4,76 +4,76 @@ title: Build a Boss Fight Datapack with Kore
 description: Build a complete Minecraft boss fight in Kotlin with Kore - a legendary weapon with item components, a custom boss, an OOP boss bar, particle VFX, and a state machine driving the whole fight.
 keywords: minecraft, datapack, kore, kotlin, tutorial, boss fight, boss bar, item components, particles, state machine, minecraft boss fight tutorial, custom boss minecraft, kotlin minecraft datapack
 date-created: 2026-06-23
-date-modified: 2026-06-23
+date-modified: 2026-12-04
 root: .layouts.ArticleLayout
 image: /images/articles/kore-boss-fight.webp
 routeOverride: /articles/kore-boss-fight/index
 ---
 
-The first Kore tutorials on this site stay small on purpose: a [Hello World](https://ayfri.com/articles/kore-hello-world/), a
-[timer](https://ayfri.com/articles/kore-timer/), some [zone detection](https://ayfri.com/articles/kore-zone-detection/). They are great to
-learn the syntax, but they never show what Kore is actually built for: **big systems that would be a nightmare in raw JSON**.
+The first Kore tutorials on this site stay small on purpose: a [Hello World](/articles/kore-hello-world/), a
+[timer](/articles/kore-timer/), some [zone detection](/articles/kore-zone-detection/). They teach the syntax, but they never show what Kore is
+built for: **big systems that would be a nightmare in raw JSON**.
 
-So this time we go bigger. We are going to build a full boss fight, end to end, in pure Kotlin:
+So this time we build a full boss fight, end to end, in Kotlin:
 
-- A **legendary weapon** crafted with item components (name, lore, enchantments, attribute modifiers).
+- A **legendary weapon** made with item components (name, lore, enchantments, attribute modifiers).
 - A **custom boss** with boosted health and a name.
-- An **OOP boss bar** that tracks the fight phases.
+- An **OOP boss bar** shown and hidden by the fight.
 - **Particle VFX** for the arena intro and the victory burst.
-- A **state machine** that ties the whole flow together (`lobby` to `fighting` to `victory`).
+- A **state machine** that ties the flow together (`lobby`, `fighting`, `victory`).
 
-Everything below is real Kore code. By the end you will have a single `main()` that generates a datapack you can drop into a world and play.
+The code is real Kore code, and the last step is a single `main()` that generates a datapack you can drop into a world.
 
 ## Prerequisites
 
-Before we begin, make sure you have:
+You need:
 
-- Minecraft Java Edition 1.21.11.
+- Minecraft Java Edition 26.3.
 - A basic understanding of Minecraft commands.
-- Kotlin and a Kotlin-compatible IDE (IntelliJ IDEA or PyCharm).
-- Kore **2.0 or later**. The OOP boss bar and state machine helpers we use here landed in the 2.x line, so anything older will not compile.
-  If you have not set Kore up yet, check the [Kore Introduction](https://ayfri.com/articles/kore-introduction/) or just clone the
+- JDK 25 and a Kotlin IDE such as IntelliJ IDEA. Kore uses Kotlin context parameters, which are stable since Kotlin 2.4.
+- Kore `2.28.0-26.3`. If you have not set Kore up yet, read the [Kore Introduction](/articles/kore-introduction/) or clone the
   [Kore Template](https://github.com/Kore-Minecraft/Kore-Template).
 
-This project uses three Kore modules. The core `kore` module does most of the work, and we pull in `oop` for the boss bar and state machine,
-plus `helpers` for the particle shapes:
+This project uses three Kore modules: `kore` for the core, `oop` for the boss bar and the state machine, and `helpers` for the particle shapes:
 
 ```kotlin
 dependencies {
-	implementation("io.github.ayfri.kore:kore:VERSION")
-	implementation("io.github.ayfri.kore:oop:VERSION")
-	implementation("io.github.ayfri.kore:helpers:VERSION")
+	implementation("io.github.ayfri.kore:kore:2.28.0-26.3")
+	implementation("io.github.ayfri.kore:oop:2.28.0-26.3")
+	implementation("io.github.ayfri.kore:helpers:2.28.0-26.3")
 }
 ```
 
-Kore versions are tagged per Minecraft version, so for 1.21.11 you want a `2.0.x-1.21.11` build (or newer). Grab the exact latest from
-[Maven Central](https://central.sonatype.com/artifact/io.github.ayfri.kore/kore) or the [releases page](https://github.com/Ayfri/Kore/releases).
+Kore versions are tagged per Minecraft version (`<kore version>-<minecraft version>`). The latest one is on
+[Maven Central](https://central.sonatype.com/artifact/io.github.ayfri.kore/kore) and the [releases page](https://github.com/Ayfri/Kore/releases).
 
 ## What we are building
 
-The flow is simple and readable, which is exactly the point. A player runs a command, the arena lights up, the boss spawns with a boss bar,
-and once it dies everyone gets a victory burst. We model that flow as three states and let Kore generate every function, tag, and JSON file
-behind it.
+A player runs a function, the arena lights up, the boss spawns with a boss bar, and once it dies everyone gets a victory burst. That flow is
+three states, and Kore generates every function, tag and JSON file behind it:
 
-Let's build it piece by piece, then assemble everything in one `main()` at the end.
+![The lobby, fighting and victory states, with start_fight moving the pack to fighting and win_fight moving it to victory](/images/kore-boss-fight/state-flow.svg)
+
+All the pieces are built inside one extension function, `fun DataPack.bossFight()`. Each snippet below is a part of its body, in the order
+shown, because later parts use the values declared by earlier ones. Step 6 calls it from `main()`.
 
 ## Step 1: Forging the legendary weapon
 
-In vanilla, giving a player a fully customized item means writing a wall of nested JSON inside a `/give` command, with zero autocomplete and
-zero safety. One typo in a component name and the command silently does nothing.
+In vanilla, giving a player a customized item means writing a wall of nested JSON inside a `/give` command, with no autocomplete. One typo in
+a component name and the command silently does nothing.
 
-With Kore, an item is just a typed builder. Here is the sword our hero uses against the boss:
+With Kore, an item is a typed builder. This is the sword the player uses against the boss:
 
 ```kotlin
-import io.github.ayfri.kore.arguments.chatcomponents.textComponent
 import io.github.ayfri.kore.arguments.chatcomponents.text
+import io.github.ayfri.kore.arguments.chatcomponents.textComponent
 import io.github.ayfri.kore.arguments.colors.Color
-import io.github.ayfri.kore.arguments.components.item.Rarities
+import io.github.ayfri.kore.arguments.components.data.EquipmentSlot
+import io.github.ayfri.kore.arguments.components.item.*
 import io.github.ayfri.kore.commands.AttributeModifierOperation
 import io.github.ayfri.kore.generated.Attributes
 import io.github.ayfri.kore.generated.Enchantments
 import io.github.ayfri.kore.generated.Items
-import io.github.ayfri.kore.arguments.types.literals.randomUUID
 
 val dragonSlayer = Items.NETHERITE_SWORD {
 	customName(textComponent("Dragon Slayer", Color.GOLD) { bold = true })
@@ -90,26 +90,27 @@ val dragonSlayer = Items.NETHERITE_SWORD {
 	attributeModifiers {
 		modifier(
 			type = Attributes.ATTACK_DAMAGE,
+			slot = EquipmentSlot.MAINHAND,
+			name = "slayer_strike",
 			amount = 6.0,
-			name = "Slayer Strike",
 			operation = AttributeModifierOperation.ADD_VALUE,
-			uuid = randomUUID(),
 		)
 	}
 }
 ```
 
-Every single line here is checked at compile time. `Enchantments.SHARPNESS`, `Attributes.ATTACK_DAMAGE`, the `Rarities` enum: they all come
-from generated registries, so you cannot misspell a key or feed a value that does not exist. Refactor the name once and your whole codebase
-follows.
+A modifier needs an id (here `minecraft:slayer_strike`), so `name` must be a valid resource location: lowercase, no spaces. An
+`attribute_modifiers` component also replaces the sword's default modifiers, so this sword loses its default damage and attack speed and
+deals 6 damage on top of the player's base 1.
 
-For the full catalog of components (food, fireworks, custom data, profiles, and more), check the
+Every key comes from the generated registries (`Enchantments.SHARPNESS`, `Attributes.ATTACK_DAMAGE`, `Items.NETHERITE_SWORD`), so a
+misspelled name does not compile. For the full catalog of components (food, fireworks, custom data, profiles, and more), see the
 [Components guide](https://kore.ayfri.com/docs/concepts/components).
 
 ## Step 2: The fight state machine
 
 Instead of juggling scoreboard scores by hand, we use the OOP module's state machine. We declare the states once and Kore generates the
-objective and the initial state for us:
+objective and the initial state:
 
 ```kotlin
 import io.github.ayfri.kore.gamestate.registerGameStates
@@ -121,19 +122,21 @@ val fight = registerGameStates {
 }
 ```
 
-From now on, switching phases is one readable call, `fight.transitionTo("fighting")`, and reacting to a phase is `fight.whenState("...") { }`.
-No magic numbers, no manual objective bookkeeping. See the
-[Game State Machine docs](https://kore.ayfri.com/docs/oop/game-state-machine) for the integration helpers (timers, spawners, cooldowns).
+Switching phases is then one call, `fight.transitionTo("fighting")`, and reacting to a phase is `fight.whenState("...") { }`. The first state
+declared is the one set on every load. The [Game State Machine docs](https://kore.ayfri.com/docs/oop/game-state-machine) also cover helpers that
+tie a state to a timer, a spawner or a cooldown.
 
 ## Step 3: The boss bar
 
-The OOP module wraps Minecraft boss bars into a config-plus-handle pattern. You register the bar once with its initial settings, and Kore
-generates a load function that creates it:
+The OOP module wraps boss bars in a config and a handle. You register the bar once with its initial settings, and Kore generates a load
+function that creates it. A second handle, `players`, stands for every player, which is who the bar is shown to:
 
 ```kotlin
-import io.github.ayfri.kore.bossbar.registerBossBar
 import io.github.ayfri.kore.arguments.colors.BossBarColor
+import io.github.ayfri.kore.bossbar.registerBossBar
 import io.github.ayfri.kore.commands.BossBarStyle
+import io.github.ayfri.kore.entities.entity
+import io.github.ayfri.kore.generated.EntityTypes
 
 val bossBar = registerBossBar("dragon_bar") {
 	displayName = textComponent("The Ender Warden", Color.LIGHT_PURPLE)
@@ -142,78 +145,100 @@ val bossBar = registerBossBar("dragon_bar") {
 	max = 100
 	value = 100
 }
+
+val players = entity(EntityTypes.PLAYER, limitToOne = false)
 ```
 
-Later, from any function, we just call `bossBar.setValue(...)`, `bossBar.show()`, or `bossBar.hide()`. One place to configure, reused
-everywhere. Full method list in the [Boss Bars docs](https://kore.ayfri.com/docs/oop/boss-bars).
+Later, from any function, `bossBar.setValue(...)`, `bossBar.show()` and `bossBar.hide()` update it. One place to configure, reused everywhere.
+The [Boss Bars docs](https://kore.ayfri.com/docs/oop/boss-bars) list every method.
 
 ## Step 4: Arena VFX
 
-A boss fight needs presence. The `helpers` VFX engine pre-computes geometric particle shapes at generation time and bakes them into a
-reusable function, so you describe the shape once instead of writing dozens of `/particle` lines:
+A boss fight needs presence. The `helpers` VFX engine computes geometric particle shapes at generation time and writes them into a function
+with one `/particle` command per point, so you describe the shape once instead of writing dozens of lines:
 
 ```kotlin
-import io.github.ayfri.kore.helpers.vfx.drawShape
-import io.github.ayfri.kore.helpers.vfx.Shape
+import io.github.ayfri.kore.data.particle.simpleParticle
 import io.github.ayfri.kore.generated.Particles
+import io.github.ayfri.kore.helpers.vfx.Shape
+import io.github.ayfri.kore.helpers.vfx.drawShape
 
-fun DataPack.arenaIntro() = drawShape("arena_intro") {
+val arenaIntro = drawShape("arena_intro") {
 	shape = Shape.SPIRAL
-	particle = Particles.SOUL_FIRE_FLAME
+	particle = simpleParticle(Particles.SOUL_FIRE_FLAME)
 	radius = 4.0
 	points = 60
 	height = 6.0
 	turns = 5
 }
 
-fun DataPack.victoryBurst() = drawShape("victory_burst") {
+val victoryBurst = drawShape("victory_burst") {
 	shape = Shape.SPHERE
-	particle = Particles.HAPPY_VILLAGER
+	particle = simpleParticle(Particles.HAPPY_VILLAGER)
 	radius = 3.0
 	points = 80
 }
 ```
 
-Each call returns a function reference we can run wherever we want. Check the
-[VFX Particles docs](https://kore.ayfri.com/docs/helpers/vfx-particles) for every shape and parameter.
+`drawShape` returns the generated function, which the next steps call. Positions are relative by default, so the shapes are centered on
+whoever runs the function. The [VFX Particles docs](https://kore.ayfri.com/docs/helpers/vfx-particles) list every shape and parameter.
 
 ## Step 5: Wiring the fight together
 
-Now the fun part. We have a weapon, a state machine, a boss bar, and effects. Let's connect them into actual gameplay functions.
+We have a weapon, a state machine, a boss bar and two effects. Now the gameplay functions connect them.
 
-### Starting the fight
+### Winning
 
-When the player starts the fight, we give them the weapon, play the intro spiral, spawn the boss, and flip into the `fighting` state:
+Victory hides the bar, plays the particle sphere, congratulates the players and moves to the `victory` state, which stops the fight loop.
+It is declared first because the loop below calls it:
 
 ```kotlin
 import io.github.ayfri.kore.arguments.types.literals.allPlayers
-import io.github.ayfri.kore.arguments.types.literals.self
-import io.github.ayfri.kore.arguments.types.literals.vec3
+import io.github.ayfri.kore.commands.function
+import io.github.ayfri.kore.commands.tellraw
+import io.github.ayfri.kore.functions.function
+
+val winFight = function("win_fight") {
+	bossBar.hide()
+	function(victoryBurst)
+	tellraw(allPlayers(), textComponent("The Ender Warden has fallen!", Color.GREEN) { bold = true })
+	fight.transitionTo("victory")
+}
+```
+
+### Starting the fight
+
+When the player starts the fight, we give everyone the weapon, play the intro spiral, summon the boss, show the bar and flip into the
+`fighting` state:
+
+```kotlin
+import io.github.ayfri.kore.arguments.maths.vec3
 import io.github.ayfri.kore.commands.give
 import io.github.ayfri.kore.commands.summon
-import io.github.ayfri.kore.functions.function
-import io.github.ayfri.kore.generated.Entities
 import io.github.ayfri.kore.utils.nbt
+import io.github.ayfri.kore.utils.nbtListOf
+import io.github.ayfri.kore.utils.set
 
-fun DataPack.startFight() = function("start_fight") {
+function("start_fight") {
 	give(allPlayers(), dragonSlayer)
+	function(arenaIntro)
 
-	function(arenaIntro()) // run the generated spiral effect
-
-	// Summon a beefed-up Warden tagged so we can find it later.
-	summon(Entities.WARDEN, vec3(), nbt {
-		this["CustomName"] = textComponent("The Ender Warden", Color.LIGHT_PURPLE)
-		this["Tags"] = listOf("boss")
-		// Java 1.21+ uses the lowercase "attributes" list with "id" + "base".
-		this["attributes"] = listOf(nbt {
+	// A Warden has 500 health by default, so the boss gets 1000 on top of its name and tag.
+	summon(EntityTypes.WARDEN, vec3(), nbt {
+		this["CustomName"] = nbt {
+			this["text"] = "The Ender Warden"
+			this["color"] = "light_purple"
+		}
+		this["Tags"] = nbtListOf("boss")
+		this["attributes"] = nbtListOf(nbt {
 			this["id"] = "minecraft:max_health"
-			this["base"] = 100.0
+			this["base"] = 1000.0
 		})
-		this["Health"] = 100f
+		this["Health"] = 1000f
 	})
 
 	bossBar.apply {
-		setPlayers(allPlayers())
+		setPlayers(players)
 		setValue(100)
 		show()
 	}
@@ -222,62 +247,39 @@ fun DataPack.startFight() = function("start_fight") {
 }
 ```
 
-The `summon` builder takes the entity type, a position, and an NBT block. Because Kore exposes the NBT DSL directly, you build the boss data
-with the same typed `nbt { }` you use everywhere else, no string concatenation.
+`summon` takes the entity type, a position and an NBT block. The NBT DSL is the same typed `nbt { }` you use everywhere else, so there is no
+string concatenation. In the loop below the `boss` tag is how we find the Warden again.
 
 ### The fight loop
 
-Each tick, while we are in the `fighting` state, we keep the boss bar in sync and check whether the boss is still alive. When the `boss` tag
-no longer matches any entity, the fight is won:
+Each tick, while the state is `fighting`, we keep the boss bar visible for as long as a `boss` entity exists. When no entity carries the tag
+any more, the fight is won:
 
 ```kotlin
 import io.github.ayfri.kore.arguments.types.literals.allEntities
 import io.github.ayfri.kore.commands.execute.execute
 import io.github.ayfri.kore.functions.tick
 
-fun DataPack.fightLoop() = tick {
+tick {
 	fight.whenState("fighting") {
-		// While at least one boss exists, keep the bar shown.
 		execute {
 			asTarget(allEntities { tag = "boss" })
-			run {
-				bossBar.show()
-			}
+			run { bossBar.show() }
 		}
 
-		// No more boss tagged entity -> the fight is over.
 		execute {
 			unlessCondition {
 				entity(allEntities { tag = "boss" })
 			}
-			run {
-				function(winFight())
-			}
+			run { function(winFight) }
 		}
 	}
 }
 ```
 
-### Winning
-
-Victory hides the bar, fires the celebratory sphere of particles, congratulates the players, and resets the state so the fight can be
-replayed:
-
-```kotlin
-import io.github.ayfri.kore.commands.tellraw
-
-fun DataPack.winFight() = function("win_fight") {
-	bossBar.hide()
-	function(victoryBurst())
-	tellraw(allPlayers(), textComponent("The Ender Warden has fallen!", Color.GREEN) { bold = true })
-	fight.transitionTo("victory")
-}
-```
-
 ## Step 6: Assembling the datapack
 
-All the pieces are independent functions hanging off `DataPack`, so the final `main()` reads like a table of contents. That readability is
-the whole reason to build datapacks this way:
+Wrap steps 1 to 5 in `fun DataPack.bossFight() { ... }`, keeping their order. Then `main()` reads like a table of contents:
 
 ```kotlin
 import io.github.ayfri.kore.dataPack
@@ -285,50 +287,39 @@ import io.github.ayfri.kore.pack.pack
 import kotlin.io.path.Path
 
 fun main() {
-	val datapack = dataPack("boss_fight") {
+	dataPack("boss_fight") {
 		pack {
 			description = textComponent("Boss Fight", Color.GOLD) +
 				text(" powered by Kore", Color.AQUA)
 		}
 
-		// Gameplay. The effect functions are generated lazily the first time
-		// startFight() and winFight() reference them, so we only wire these two.
-		startFight()
-		fightLoop()
+		bossFight()
 
 		path = Path("path/to/your/minecraft/saves/[Your World Name]/datapacks")
-	}
-
-	datapack.generateZip()
+	}.generateZip()
 }
 ```
 
-Run it, load the world, `/reload`, then trigger the start function with `/function boss_fight:start_fight`. The arena lights up, the Warden
-spawns under a purple boss bar, and the moment it dies everyone gets a victory burst. The whole thing is a few dozen lines of Kotlin instead
-of a folder full of fragile JSON.
+Run it, load the world, `/reload`, then run `/function boss_fight:start_fight`. The Warden spawns under a purple boss bar, and when it dies
+everyone gets a victory burst. The whole fight is one short Kotlin file instead of a folder of JSON and `.mcfunction` files.
 
 ## Going further
 
-This is a foundation you can push in a lot of directions:
+This is a base you can push in several directions:
 
-- **Phases**: drop the boss bar color and value at health thresholds, and use `fight.whenState(...)` to spawn adds or change attacks.
-- **A start menu**: instead of a raw `/function` call, open a [Dialog](https://kore.ayfri.com/docs/data-driven/dialogs) (1.21.6+) so players
-  pick a difficulty before the fight begins.
-- **Rewards**: hand out a custom loot table or advancement on victory, again fully typed with components.
-- **Real health tracking**: store the boss health into a scoreboard each tick and feed it straight into `bossBar.setValue(...)` for a smooth
-  bar instead of phase steps.
+- **Phases**: change the boss bar color and value at health thresholds, and use `fight.whenState(...)` to spawn adds or change attacks.
+- **A start menu**: instead of a raw `/function` call, open a [Dialog](https://kore.ayfri.com/docs/data-driven/dialogs) so players pick a
+  difficulty before the fight begins.
+- **Rewards**: give a custom loot table or an advancement on victory, built with the same typed builders.
+- **Real health tracking**: store the boss health in a scoreboard each tick and feed it to `bossBar.setValue(...)`, so the bar follows the
+  fight instead of staying full.
 
-Every one of those additions is a small, local change because the logic lives in typed builders, not scattered strings. That is the part that
-matters when a pack stops being a toy and becomes a project you maintain for months.
+Each of these is a small, local change because the logic lives in typed builders and not in scattered strings.
 
 ## Conclusion
 
-We built a complete boss fight without touching a single `.mcfunction` or `.json` file by hand. A legendary weapon from item components, a
-custom boss, an OOP boss bar, baked particle VFX, and a state machine driving the flow, all in one Kotlin file that you can read top to bottom
-and actually understand a month later.
+The result is a complete boss fight with no hand-written `.mcfunction` or `.json` file: a legendary weapon from item components, a custom
+boss, an OOP boss bar, generated particle VFX and a state machine driving the flow, all in one Kotlin file.
 
-That is the real pitch for Kore: the small tutorials show you the syntax, but the payoff is everything you stop having to track in your head
-once your pack gets ambitious. For the full API, head to the [Kore documentation](https://kore.ayfri.com/docs/home) and the
-[Kore repository](https://github.com/Ayfri/Kore) on GitHub.
-
-Now go make something that hits back. Happy coding!
+The small tutorials show the syntax. The payoff is everything you stop tracking in your head once a pack grows. For the full API, see the
+[Kore documentation](https://kore.ayfri.com/docs/home) and the [Kore repository](https://github.com/Ayfri/Kore).
