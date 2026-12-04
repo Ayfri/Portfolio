@@ -1,7 +1,5 @@
 package io.github.ayfri.externals
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import io.github.ayfri.utils.highlight
 import kotlinx.browser.document
 import org.w3c.dom.Element
@@ -9,7 +7,6 @@ import kotlin.js.Promise
 
 external object Prism {
 	val hooks: PrismHooks
-	fun highlightAll()
 	fun highlightAllUnder(container: Element)
 }
 
@@ -77,11 +74,6 @@ private fun extendGrammars(): Unit = js("""
 		'lambda-parameter': { pattern: /(\{\s*)[\w\s,()]+?(?=\s*->)/, lookbehind: true, alias: 'parameter', inside: { punctuation: /[(),]/ } }
 	});
 """)
-
-@Composable
-fun HighlightCode() = LaunchedEffect(Unit) {
-	prism.then { Prism.highlightAll() }
-}
 
 /** Highlights the code blocks under [container], once Prism has loaded. */
 fun highlightCode(container: Element) {

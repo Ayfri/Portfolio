@@ -1,18 +1,16 @@
 package io.github.ayfri.layouts
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import com.varabyte.kobweb.compose.css.*
 import com.varabyte.kobweb.compose.css.functions.clamp
 import com.varabyte.kobweb.core.AppGlobals
 import com.varabyte.kobweb.core.rememberPageContext
 import com.varabyte.kobweb.navigation.Anchor
 import com.varabyte.kobweb.silk.components.icons.lucide.LucideArrowLeft
-import com.varabyte.kobwebx.markdown.markdown
 import io.github.ayfri.*
 import io.github.ayfri.components.*
 import io.github.ayfri.components.articles.*
-import io.github.ayfri.externals.HighlightCode
+import io.github.ayfri.data.ArticleEntry
 import io.github.ayfri.jsonld.AVATAR_URL
 import io.github.ayfri.jsonld.PageType
 import io.github.ayfri.jsonld.articleNodes
@@ -35,36 +33,27 @@ private val layoutWidth = 67.cssRem
 val articleTwoColumnsBreak = 72.cssRem
 
 @Composable
-fun ArticleLayout(content: @Composable () -> Unit) {
+fun ArticleLayout(entry: ArticleEntry) {
 	Style(AppStyle)
 	Style(MarkdownStyle)
 	Style(ArticleListStyle)
 	Style(CodeTheme)
 
 	val context = rememberPageContext()
-	val frontMatter = context.markdown!!.frontMatter
-	fun field(name: String) = frontMatter[name]?.firstOrNull()
+	val title = entry.title
+	val plainDescription = remember(entry) { entry.desc.withoutMarkdownLinks().replace("`", "") }
+	val headings = entry.headings
+	/** The outline reads the headings of the body, so it is created once the body is in the page. */
+	var bodyReady by remember(entry) { mutableStateOf(false) }
 
-	val title = field("title")!!
-	val description = field("description")!!
-	val keywords = field("keywords") ?: ""
-	val date = field("date-created") ?: ""
-	val dateModified = field("date-modified") ?: date
-	val entry = remember(title) { articlesEntries.find { it.title == title } }
-	val plainDescription = remember(description) { description.withoutMarkdownLinks().replace("`", "") }
-	val headings = entry?.headings.orEmpty()
-
-	/** The path only: with the export query attached this never matched an entry, so each article listed itself. */
-	val currentPath = context.route.path
-	val keywordsList = remember(keywords) { keywords.split(",").map { it.trim() }.filter { it.isNotEmpty() } }
-	val relatedArticles = remember(currentPath, keywordsList) { findRelatedArticles(currentPath, keywordsList) }
+	val relatedArticles = remember(entry) { findRelatedArticles(entry.path, entry.keywords) }
 
 	val canonicalUrl = context.canonicalUrl
-	val image = remember(entry) { entry?.image?.let { AppGlobals["url"] + it } ?: AVATAR_URL }
+	val image = remember(entry) { entry.image?.let { AppGlobals["url"] + it } ?: AVATAR_URL }
 	/** X and Facebook share cards don't render AVIF, while Google reads it fine in the BlogPosting image. */
 	val shareImage = image.takeUnless { it == AVATAR_URL || it.endsWith(".avif") }
 	val jsonLD = remember(entry, canonicalUrl) {
-		entry?.let { pageGraph(canonicalUrl, PageType.WebPage, title, plainDescription, *articleNodes(it, canonicalUrl, plainDescription, image)) }
+		pageGraph(canonicalUrl, PageType.WebPage, title, plainDescription, *articleNodes(entry, canonicalUrl, plainDescription, image))
 	}
 
 	setPageHead(
@@ -78,7 +67,6 @@ fun ArticleLayout(content: @Composable () -> Unit) {
 		jsonLD = jsonLD,
 	)
 
-	HighlightCode()
 	ReadingProgressBar()
 	BackToTopButton()
 	Header()
@@ -100,10 +88,8 @@ fun ArticleLayout(content: @Composable () -> Unit) {
 				}
 
 				H1({
-					entry?.let {
-						attr(TRANSITION_NAME_ATTRIBUTE, it.titleTransition)
-						style { property("view-transition-name", it.titleTransition) }
-					}
+					attr(TRANSITION_NAME_ATTRIBUTE, entry.titleTransition)
+					style { property("view-transition-name", entry.titleTransition) }
 				}) {
 					Text(title)
 				}
@@ -117,12 +103,12 @@ fun ArticleLayout(content: @Composable () -> Unit) {
 					Avatar("Portrait of Pierre Roy") { classes(MarkdownStyle.avatar) }
 					Div {
 						Anchor("/about-me/") { Text("Pierre Roy") }
-						ArticleMeta(date, dateModified, entry?.readingTime ?: 1)
+						ArticleMeta(entry.date, entry.dateModified, entry.readingTime)
 					}
 				}
 			}
 
-			field("image")?.let { cover ->
+			entry.image?.let { cover ->
 				Figure({
 					classes(MarkdownStyle.cover)
 				}) {
@@ -131,10 +117,8 @@ fun ArticleLayout(content: @Composable () -> Unit) {
 						attr("width", "1200")
 						attr("height", "630")
 						attr("fetchpriority", "high")
-						entry?.let {
-							attr(TRANSITION_NAME_ATTRIBUTE, it.coverTransition)
-							style { property("view-transition-name", it.coverTransition) }
-						}
+						attr(TRANSITION_NAME_ATTRIBUTE, entry.coverTransition)
+						style { property("view-transition-name", entry.coverTransition) }
 					}
 				}
 			}
@@ -148,14 +132,14 @@ fun ArticleLayout(content: @Composable () -> Unit) {
 				Div({
 					classes(MarkdownStyle.prose)
 				}) {
-					content()
+					StaticHtml("${entry.path}body.html", onReady = { bodyReady = true })
 
 					ShareSection(title, canonicalUrl)
 				}
 
 				if (headings.isNotEmpty()) {
 					Aside({ classes(MarkdownStyle.outline) }) {
-						TableOfContents(headings, MarkdownStyle.prose)
+						TableOfContents(headings, MarkdownStyle.prose, bodyReady)
 					}
 				}
 			}

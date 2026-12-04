@@ -1,6 +1,7 @@
 package io.github.ayfri.components.articles
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import com.varabyte.kobweb.compose.css.*
 import com.varabyte.kobweb.silk.components.icons.lucide.LucideChevronDown
 import com.varabyte.kobweb.silk.components.icons.lucide.LucideList
@@ -20,12 +21,12 @@ import org.w3c.dom.ScrollToOptions
 import web.intersection.IntersectionObserver
 import web.intersection.IntersectionObserverInit
 
-private val nonSlugRegex = Regex("[^a-z0-9\\s-]")
-private val whitespaceRegex = Regex("\\s+")
+private val dashesRegex = Regex("-{2,}")
 
-fun headingToId(text: String) = text.lowercase()
-	.replace(nonSlugRegex, "")
-	.replace(whitespaceRegex, "-")
+/** The `id` the build gives the heading (`MarkdownHtml` in `build.gradle.kts`): every character that isn't a letter or a digit becomes a dash. */
+fun headingToId(text: String) = text.map { if (it.isLetterOrDigit()) it.lowercase() else "-" }.joinToString("")
+	.replace(dashesRegex, "-")
+	.trim('-')
 
 /** Scroll-driven timeline of the article text, which the outline's progress line follows. Shared through the `timeline-scope` of their parent. */
 const val ARTICLE_TIMELINE = "--article"
@@ -53,10 +54,11 @@ private fun HeadingLinks(headings: List<Pair<Int, String>>) {
  * moves `aria-current` between two links itself: going through Compose state would recompose the whole list at every heading.
  */
 @Composable
-fun TableOfContents(headings: List<Pair<Int, String>>, textClass: String) {
+fun TableOfContents(headings: List<Pair<Int, String>>, textClass: String, bodyReady: Boolean) {
 	Style(TableOfContentsStyle)
 
-	Nav({
+	/** The links show at once, and the nav is created again when the body lands in the page, as that is when its headings can be read. */
+	key(bodyReady) { Nav({
 		classes(TableOfContentsStyle.sidebar)
 		attr("aria-label", "On this page")
 		ref { nav ->
@@ -80,7 +82,7 @@ fun TableOfContents(headings: List<Pair<Int, String>>, textClass: String) {
 	}) {
 		P({ classes(TableOfContentsStyle.title) }) { Text("On this page") }
 		HeadingLinks(headings)
-	}
+	} }
 }
 
 /**

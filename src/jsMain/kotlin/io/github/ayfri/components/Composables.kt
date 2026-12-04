@@ -114,14 +114,3 @@ fun Summary(attrs: AttrsScope<HTMLElement>.() -> Unit, content: ContentBuilder<H
 
 @Composable
 fun Figure(attrs: AttrsScope<HTMLElement>.() -> Unit, content: ContentBuilder<HTMLElement>) = TagElement(figureBuilder, attrs, content)
-
-@Composable
-fun CodeBlock(text: String, lang: String) {
-	Pre {
-		Code(attrs = {
-			classes("language-$lang")
-		}) {
-			Text(text)
-		}
-	}
-}

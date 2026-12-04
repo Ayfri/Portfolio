@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import com.varabyte.kobweb.core.AppGlobals
 import com.varabyte.kobweb.core.isExporting
+import io.github.ayfri.articlesEntries
 import io.github.ayfri.data.portfolioData
 import io.github.ayfri.externals.highlightCode
 import kotlinx.browser.document
@@ -63,8 +64,11 @@ private fun Element.setCopyState(state: String, label: String) {
 }
 
 /** The HTML source of the block a route shows, `null` for the routes without one. */
-private fun staticHtmlSource(path: String) =
-	portfolioData.repos.find { "/projects/${it.fullName}/" == path }?.takeIf { it.hasReadme }?.let { "${path}readme.html" }
+private fun staticHtmlSource(path: String) = when {
+	articlesEntries.any { it.path == path } -> "${path}body.html"
+	portfolioData.repos.any { "/projects/${it.fullName}/" == path && it.hasReadme } -> "${path}readme.html"
+	else -> null
+}
 
 private fun fetchHtml(src: String): Promise<String> = fetched.getOrPut(src) {
 	window.fetch(src).then { response ->

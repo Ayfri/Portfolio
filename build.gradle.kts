@@ -2,14 +2,19 @@ import com.google.devtools.ksp.gradle.KspAATask
 import com.varabyte.kobweb.common.text.ensureSurrounded
 import com.varabyte.kobweb.common.text.splitCamelCase
 import com.varabyte.kobweb.gradle.application.util.configAsKobwebApplication
-import com.varabyte.kobwebx.gradle.markdown.children
 import kotlinx.html.*
 import org.commonmark.ext.autolink.AutolinkExtension
 import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension
 import org.commonmark.ext.gfm.tables.TablesExtension
 import org.commonmark.ext.task.list.items.TaskListItemsExtension
+import org.commonmark.node.Code
+import org.commonmark.node.FencedCodeBlock
+import org.commonmark.node.Heading
+import org.commonmark.node.Image
+import org.commonmark.node.Node
 import org.commonmark.node.Text
 import org.commonmark.parser.Parser
+import org.commonmark.renderer.html.AttributeProvider
 import org.commonmark.renderer.html.HtmlRenderer
 import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrLink
 import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsEnvSpec
@@ -45,7 +50,6 @@ plugins {
 	alias(libs.plugins.kotlin.multiplatform)
 
 	alias(libs.plugins.kobweb.application)
-	alias(libs.plugins.kobwebx.markdown)
 }
 
 group = "io.github.ayfri"
@@ -64,6 +68,7 @@ operator fun <K : Any, V : Any> MapProperty<K, V>.set(key: K, value: V) {
 val portfolioGeneratedResourcesRoot = layout.buildDirectory.dir("generated/portfolio-resources")
 val portfolioGeneratedKotlinRoot = layout.buildDirectory.dir("generated/portfolio-data/src/jsMain/kotlin")
 val portfolioProjectsResourcesRoot = layout.buildDirectory.dir("generated/portfolio-projects")
+val portfolioArticlesResourcesRoot = layout.buildDirectory.dir("generated/portfolio-articles")
 
 /** `result.json` of the `api` branch, with camelCased keys. */
 abstract class PortfolioSnapshot : ValueSource<String, ValueSourceParameters.None> {
@@ -91,9 +96,49 @@ abstract class PortfolioSnapshot : ValueSource<String, ValueSourceParameters.Non
 object MarkdownHtml {
 	private val extensions = listOf(TablesExtension.create(), StrikethroughExtension.create(), AutolinkExtension.create(), TaskListItemsExtension.create())
 	private val parser = Parser.builder().extensions(extensions).build()
-	private val renderer = HtmlRenderer.builder().extensions(extensions).build()
+	private val readmeRenderer = HtmlRenderer.builder().extensions(extensions).build()
+	private val articleRenderer = HtmlRenderer.builder().extensions(extensions).attributeProviderFactory { ArticleAttributes() }.build()
 
-	fun render(markdown: String): String = renderer.render(parser.parse(markdown))
+	/**
+	 * What the article layout and its stylesheet expect of the body: an `id` on every heading, built the way Kobweb's Markdown plugin built them
+	 * so the anchors of the published pages keep working, lazy images, and `language-none` on a code block without a language, which Prism
+	 * needs to number its lines. A provider lives for one render, which is the scope of the heading ids.
+	 */
+	private class ArticleAttributes : AttributeProvider {
+		private val ids = mutableSetOf<String>()
+
+		/** The text of the nodes under this one, joined with commas like Kobweb joined them: a heading with a code span gives "Text , code". */
+		private fun Node.nestedLiteral(): String = when (this) {
+			is Text -> literal
+			is Code -> literal
+			else -> generateSequence(firstChild) { it.next }.joinToString { it.nestedLiteral() }
+		}
+
+		/** A heading whose id is taken gets `-2`, `-3` and so on. */
+		private fun headingId(heading: Heading): String {
+			val base = heading.nestedLiteral().map { if (it.isLetterOrDigit()) it.lowercase() else "-" }.joinToString("")
+				.replace(Regex("--+"), "-").removePrefix("-").removeSuffix("-")
+			var id = base
+			var count = 2
+			while (!ids.add(id)) id = "$base-${count++}"
+			return id
+		}
+
+		override fun setAttributes(node: Node, tagName: String, attributes: MutableMap<String, String>) {
+			when {
+				node is Heading -> attributes["id"] = headingId(node)
+				node is Image -> {
+					attributes["loading"] = "lazy"
+					attributes["decoding"] = "async"
+				}
+				node is FencedCodeBlock && tagName == "code" -> attributes.putIfAbsent("class", "language-none")
+			}
+		}
+	}
+
+	fun readme(markdown: String): String = readmeRenderer.render(parser.parse(markdown))
+
+	fun article(markdown: String): String = articleRenderer.render(parser.parse(markdown))
 }
 
 /**
@@ -132,7 +177,7 @@ object PortfolioProjects {
 	fun kotlinJson(snapshot: Snapshot, entities: String): String {
 		val owner = fields(entities, "PartialUser")
 		val repository = fields(entities, "GitHubRepository")
-		fun Map<String, Any?>.pick(names: List<String>) = names.associateWith { name ->
+		fun Map<String, Any?>.pick(names: List<String>): Map<String, Any?> = names.associateWith { name ->
 			check(name in this || name == "hasReadme") { "The snapshot has no '$name', read by Entities.kt." }
 			when (name) {
 				"hasReadme" -> !(this["readmeContent"] as String?).isNullOrBlank()
@@ -147,7 +192,7 @@ object PortfolioProjects {
 	/** README links and images are relative to the repository, so they are rewritten to its raw files. */
 	fun readmeHtml(repo: Map<String, Any?>): String? {
 		val readme = (repo["readmeContent"] as String?)?.takeIf { it.isNotBlank() } ?: return null
-		return MarkdownHtml.render(readme.replace(relativeUrl) { match ->
+		return MarkdownHtml.readme(readme.replace(relativeUrl) { match ->
 			val (prefix, url) = match.destructured
 			if (url.startsWith("#") || scheme.containsMatchIn(url)) match.value
 			else "$prefix${repo["htmlUrl"]}/raw/${repo["defaultBranch"]}/${url.removePrefix("./").removePrefix("/")}"
@@ -156,6 +201,95 @@ object PortfolioProjects {
 
 	/** The project pages of the repositories the snapshot no longer lists send to GitHub, which is where their old links lead. */
 	fun redirects(snapshot: Snapshot) = snapshot.removed.joinToString("") { "/projects/${it["fullName"]}/ ${it["htmlUrl"]} 301\n" }
+}
+
+/**
+ * The Markdown articles, read for the generated `articlesEntries`, the HTML of their bodies and the LLM files. It is an `object` for the same
+ * reason as [PortfolioProjects].
+ */
+object Articles {
+	private val frontMatterKey = Regex("""^([\w-]+):\s*(.*)$""")
+	/** `(?U)` makes `\s` match the non-breaking space and the other Unicode spaces, as it does in JavaScript. */
+	private val wordSeparator = Regex("(?U)\\s+")
+	private val heading = Regex("(?mU)^(#{1,6})\\s+(.+)$")
+	private val codeBlock = Regex("```[\\s\\S]*?```")
+	private val markdownImage = Regex("""(?U)!\[[^\]]*\]\((/[^)\s]+)""")
+	private val requiredFields = listOf("title", "description", "date-created", "date-modified", "nav-title", "routeOverride")
+
+	/** An article file: its front matter fields, and [content], the Markdown after them. */
+	class Source(val file: File) {
+		private val text = file.readText()
+		val content = text.substringAfter("\n---")
+		val body = content.trim()
+		private val fields: Map<String, String>
+
+		init {
+			val lines = text.lines()
+			val end = lines.drop(1).indexOfFirst { it.trim() == "---" } + 1
+			if (lines.first().trimStart('﻿').trim() != "---" || end == 0) throw GradleException("'${file.name}' has no front matter.")
+
+			fields = lines.subList(1, end)
+				.mapNotNull { frontMatterKey.find(it)?.destructured }
+				.associate { (key, value) -> key to value.trim().removeSurrounding("\"").removeSurrounding("'") }
+			val missing = requiredFields.filter { fields[it].isNullOrBlank() }
+			if (missing.isNotEmpty()) throw GradleException("'${file.name}' is missing the front matter fields $missing.")
+
+			val invalidDates = listOf("date-created", "date-modified").filter { runCatching { LocalDate.parse(fields.getValue(it)) }.isFailure }
+			if (invalidDates.isNotEmpty()) throw GradleException("'${file.name}' has invalid dates in $invalidDates, expected yyyy-MM-dd.")
+		}
+
+		val title = fields.getValue("title")
+		val description = fields.getValue("description")
+		val navTitle = fields.getValue("nav-title")
+		val created = fields.getValue("date-created")
+		val modified = fields.getValue("date-modified")
+		val image = fields["image"]
+		val keywords = fields["keywords"]?.split(Regex(",\\s*")) ?: emptyList()
+		val slug = fields.getValue("routeOverride").removeSuffix("/index").trim('/').removePrefix("articles/")
+		val path = "/articles/$slug/"
+	}
+
+	fun read(dir: File) = (dir.listFiles() ?: emptyArray()).filter { it.extension == "md" }.sortedBy { it.name }.map(::Source)
+
+	private fun String.literal() = "\"" + replace("\\", "\\\\").replace("\"", "\\\"").replace("$", """${'$'}{"$"}""") + "\""
+
+	/** Dates are formatted as "2023-11-13" and become midnight in Paris, e.g. "2023-11-13T00:00:00+01:00". */
+	private fun String.atParisMidnight() =
+		LocalDate.parse(this).atStartOfDay(ZoneId.of("Europe/Paris")).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+
+	/** `articles.kt`: the metadata, reading time, headings and image of every article, newest first, which the pages and the related list read. */
+	fun entriesKotlin(articles: List<Source>) = buildString {
+		appendLine("// This file is generated. Modify the build script if you need to change it.")
+		appendLine()
+		appendLine("package io.github.ayfri")
+		appendLine()
+		appendLine("import io.github.ayfri.data.ArticleEntry")
+		appendLine()
+		appendLine("val articlesEntries = listOf${if (articles.isEmpty()) "<ArticleEntry>" else ""}( ")
+
+		articles.sortedByDescending { it.created.atParisMidnight() }.forEach { article ->
+			val readingTime = maxOf(1, (article.content.split(wordSeparator).size / 250.0).roundToInt())
+			/** Code blocks are dropped first because comment lines would be picked up as headings. */
+			val headings = heading.findAll(article.content.replace(codeBlock, "")).joinToString {
+				"${it.groupValues[1].length} to ${it.groupValues[2].trim().literal()}"
+			}
+			val image = (article.image ?: markdownImage.find(article.content)?.groupValues?.get(1))?.literal()
+
+			appendLine("	ArticleEntry(${article.path.literal()},")
+			appendLine("		\"${article.created.atParisMidnight()}\",")
+			appendLine("		${article.title.literal()},")
+			appendLine("		${article.description.literal()},")
+			appendLine("		${article.navTitle.literal()},")
+			appendLine("		listOf(${article.keywords.joinToString { it.literal() }}),")
+			appendLine("		\"${article.modified.atParisMidnight()}\",")
+			appendLine("		$readingTime,")
+			appendLine("		$image,")
+			appendLine("		listOf($headings)")
+			appendLine("	),")
+		}
+
+		appendLine(")")
+	}
 }
 
 val portfolioSnapshot = providers.of(PortfolioSnapshot::class.java) {}
@@ -167,6 +301,31 @@ val exportSnapshot: String? = portfolioSnapshot.takeIf { gradle.startParameter.t
 val projectPages: Map<String, String> = exportSnapshot?.let { json ->
 	PortfolioProjects.Snapshot(json).kept.associate { "/projects/${it["fullName"]}/" to (it["updatedAt"] as String).take(10) }
 }.orEmpty()
+
+/** Every article route, which the export takes at configuration time like the project pages, empty outside the export. */
+val articleRoutes: List<String> = if (exportSnapshot == null) emptyList() else Articles.read(file("src/jsMain/resources/markdown/articles")).map { it.path }
+
+val generateArticlesTask = tasks.register("generateArticles") {
+	group = "build"
+	description = "Generate the article entries as Kotlin and the HTML body of every article."
+
+	val articleDir = layout.projectDirectory.dir("src/jsMain/resources/markdown/articles")
+	val kotlinOutFile = portfolioGeneratedKotlinRoot.map { it.file("io/github/ayfri/articles.kt") }
+	val bodiesOut = portfolioArticlesResourcesRoot.map { it.dir("public/articles") }
+
+	inputs.dir(articleDir)
+	outputs.file(kotlinOutFile)
+	outputs.dir(bodiesOut)
+
+	doLast {
+		val articles = Articles.read(articleDir.asFile)
+		kotlinOutFile.get().asFile.apply { parentFile.mkdirs() }.writeText(Articles.entriesKotlin(articles))
+
+		val bodies = bodiesOut.get().asFile.apply { deleteRecursively() }
+		articles.forEach { bodies.resolve("${it.slug}/body.html").apply { parentFile.mkdirs() }.writeText(MarkdownHtml.article(it.content)) }
+		logger.lifecycle("Generated articles.kt and ${articles.size} article bodies in '$bodies'")
+	}
+}
 
 val downloadDataTask = tasks.register("downloadData") {
 	group = "build"
@@ -216,19 +375,6 @@ val downloadDataTask = tasks.register("downloadData") {
 	}
 }
 
-data class BlogEntry(
-	val file: File,
-	val path: String,
-	val date: String,
-	val title: String,
-	val desc: String,
-	val navTitle: String,
-	val keywords: List<String>,
-	val dateModified: String,
-	/** The `image` of the front matter, the cover the layout draws above the article and its share image. */
-	val image: String?,
-)
-
 /**
  * The faces of JetBrains Mono the site uses (regular, medium and bold, plus the regular italic of code comments), pinned to a release. They sit
  * inline in the head because a linked stylesheet, even one preloaded, ends up render-blocking in the exported HTML. The Google Fonts link has no
@@ -240,137 +386,13 @@ val jetBrainsMonoFaces = listOf(Triple("Regular", 400, "normal"), Triple("Italic
 			"src:url(https://cdn.jsdelivr.net/gh/JetBrains/JetBrainsMono@2.304/fonts/webfonts/JetBrainsMono-$file.woff2) format('woff2')}"
 	}
 
-val markdownConvertOutputDir = layout.buildDirectory.dir("generated/kobweb/markdown/convert/src/jsMain/kotlin")
-
-tasks.matching { it.name == "kobwebxMarkdownConvert" }.configureEach {
-	val outputDir = markdownConvertOutputDir
-
-	doLast {
-		outputDir.get().asFile.walkTopDown().filter { it.isFile }.forEach { file ->
-			val text = file.readText().replace(Regex("""\$([a-zA-Z_]\w*)""")) { match ->
-				"""${'$'}{"$"}${match.groupValues[1]}"""
-			}
-			file.writeText(text)
-		}
-	}
-}
-
 kobweb {
-	val projectGroup = group
-	val blogInputDir = layout.projectDirectory.dir("src/jsMain/resources/markdown/articles")
-
-	markdown {
-		fun String.escapeVariables() = this.replace("$", """${'$'}{"$"}""")
-		fun String.literal() = "\"" + replace("\\", "\\\\").replace("\"", "\\\"").escapeVariables() + "\""
-
-		/** `(?U)` makes `\s` match the non-breaking space and the other Unicode spaces, as it does in JavaScript. */
-		val wordSeparatorRegex = Regex("(?U)\\s+")
-		val headingRegex = Regex("(?mU)^(#{1,6})\\s+(.+)$")
-		val codeBlockRegex = Regex("```[\\s\\S]*?```")
-		val markdownImageRegex = Regex("""(?U)!\[[^\]]*\]\((/[^)\s]+)""")
-
-		handlers {
-			text.set { text ->
-				"org.jetbrains.compose.web.dom.Text(\"\"\"${text.literal.escapeVariables()}\"\"\")"
-			}
-
-			img.set { image ->
-				val altText = image.children()
-					.filterIsInstance<Text>().joinToString("") { it.literal.escapeSingleQuotedText() }
-				this.childrenOverride = emptyList()
-
-				"""org.jetbrains.compose.web.dom.Img(src="${image.destination}", alt="$altText") {
-					|   attr("loading", "lazy")
-					|   attr("decoding", "async")
-					|}
-				""".trimMargin()
-			}
-
-			code.set { code ->
-				val text = "\"\"\"${code.literal.escapeTripleQuotedText()}\"\"\""
-
-				"""io.github.ayfri.components.CodeBlock($text, "${code.info.ifBlank { "none" }}")"""
-			}
-		}
-
-		process = { markdownFiles ->
-			val requiredFields = listOf("title", "description", "date-created", "date-modified", "nav-title", "routeOverride")
-
-			val blogEntries = markdownFiles.mapNotNull { entry ->
-				fun field(name: String) = entry.frontMatter[name]?.firstOrNull()
-
-				val fileName = File(entry.filePath).name
-				val title = field("title")
-				val desc = field("description")
-				val dateCreated = field("date-created")
-				val dateModified = field("date-modified")
-				val navTitle = field("nav-title")
-				val routeOverride = field("routeOverride")
-
-				if (title == null || desc == null || dateCreated == null || dateModified == null || navTitle == null || routeOverride == null) {
-					println("Skipping '$fileName', missing required fields in front matter of $fileName: ${requiredFields.filter { field(it) == null }}")
-					return@mapNotNull null
-				}
-
-				// Dates are formatted as "2023-11-13" and become midnight in Paris, e.g. "2023-11-13T00:00:00+01:00".
-				fun String.atParisMidnight() =
-					LocalDate.parse(this).atStartOfDay(ZoneId.of("Europe/Paris")).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
-
-				BlogEntry(
-					file = blogInputDir.asFile.resolve(fileName),
-					path = routeOverride.removeSuffix("index"),
-					date = dateCreated.atParisMidnight(),
-					title = title,
-					desc = desc,
-					navTitle = navTitle,
-					keywords = field("keywords")?.split(Regex(",\\s*")) ?: emptyList(),
-					dateModified = dateModified.atParisMidnight(),
-					image = field("image"),
-				)
-			}
-
-			generateKotlin("$projectGroup/articles.kt", buildString {
-				appendLine("// This file is generated. Modify the build script if you need to change it.")
-				appendLine()
-				appendLine("package io.github.ayfri")
-				appendLine()
-				appendLine("import io.github.ayfri.data.ArticleEntry")
-				appendLine()
-				appendLine("val articlesEntries = listOf${if (blogEntries.isEmpty()) "<ArticleEntry>" else ""}( ")
-
-				blogEntries.sortedByDescending(BlogEntry::date).forEach { entry ->
-					val content = entry.file.readText().substringAfter("\n---")
-					val readingTime = maxOf(1, (content.split(wordSeparatorRegex).size / 250.0).roundToInt())
-					/** Code blocks are dropped first because comment lines would be picked up as headings. */
-					val headings = headingRegex.findAll(content.replace(codeBlockRegex, "")).joinToString {
-						"${it.groupValues[1].length} to ${it.groupValues[2].trim().literal()}"
-					}
-					val image = (entry.image ?: markdownImageRegex.find(content)?.groupValues?.get(1))?.literal()
-
-					appendLine("	ArticleEntry(${entry.path.literal()},")
-					appendLine("		\"${entry.date}\",")
-					appendLine("		${entry.title.literal()},")
-					appendLine("		${entry.desc.literal()},")
-					appendLine("		${entry.navTitle.literal()},")
-					appendLine("		listOf(${entry.keywords.joinToString { it.literal() }}),")
-					appendLine("		\"${entry.dateModified}\",")
-					appendLine("		$readingTime,")
-					appendLine("		$image,")
-					appendLine("		listOf($headings)")
-					appendLine("	),")
-				}
-
-				appendLine(")")
-			})
-		}
-	}
-
 	app {
 		export {
 			includeSourceMap = false
 			/** Playwright's 30 s default leaves no headroom for project pages, whose `load` waits on README images hosted on GitHub. */
 			timeout = 90.seconds
-			projectPages.keys.forEach { addExtraRoute(it) }
+			(projectPages.keys + articleRoutes).forEach { addExtraRoute(it) }
 		}
 
 		index {
@@ -465,6 +487,7 @@ kotlin {
 		jsMain {
 			resources.srcDir(files(portfolioGeneratedResourcesRoot).builtBy("generateSitemap", "generateLlmsFiles"))
 			resources.srcDir(files(portfolioProjectsResourcesRoot).builtBy(downloadDataTask))
+			resources.srcDir(files(portfolioArticlesResourcesRoot).builtBy("generateArticles"))
 			kotlin.srcDir(portfolioGeneratedKotlinRoot)
 
 			dependencies {
@@ -477,7 +500,6 @@ kotlin {
 				implementation(libs.compose.html.core)
 				implementation(libs.compose.runtime)
 				implementation(libs.kobweb.core)
-				implementation(libs.kobwebx.markdown)
 				implementation(libs.kobwebx.silk.icons.lucide)
 				implementation(libs.kotlinx.wrappers.browser)
 				implementation(npm("marked", libs.versions.marked.get()))
@@ -599,7 +621,6 @@ val generateLlmsFilesTask = tasks.register("generateLlmsFiles") {
 	doLast {
 		val baseUrl = "https://ayfri.com"
 		val name = "Pierre Roy (Ayfri)"
-		val frontMatterKey = Regex("""^([\w-]+):\s*(.*)$""")
 		val markdownLink = Regex("""\[([^\]]*)]\([^)]*\)""")
 
 		val rootRelativeLink = Regex("""\]\(/(?!/)""")
@@ -619,32 +640,8 @@ val generateLlmsFilesTask = tasks.register("generateLlmsFiles") {
 		}
 
 		/** A missing field fails the build: `ArticleLayout` always links the Markdown copy, which would be a 404. */
-		val articles = (articleDir.asFile.listFiles() ?: emptyArray()).filter { it.extension == "md" }.map { file ->
-			val lines = file.readText().lines()
-			val end = lines.drop(1).indexOfFirst { it.trim() == "---" } + 1
-			if (lines.first().trimStart('﻿').trim() != "---" || end == 0) {
-				throw GradleException("'${file.name}' has no front matter.")
-			}
-
-			val fields = lines.subList(1, end)
-				.mapNotNull { frontMatterKey.find(it)?.destructured }
-				.associate { (key, value) -> key to value.trim().removeSurrounding("\"").removeSurrounding("'") }
-			val missing = listOf("title", "description", "routeOverride").filter { fields[it].isNullOrBlank() }
-			if (missing.isNotEmpty()) throw GradleException("'${file.name}' is missing the front matter fields $missing.")
-
-			val invalidDates = listOf("date-created", "date-modified").filter { key -> fields[key]?.let { runCatching { LocalDate.parse(it) }.isFailure } == true }
-			if (invalidDates.isNotEmpty()) throw GradleException("'${file.name}' has invalid dates in $invalidDates, expected yyyy-MM-dd.")
-
-			val created = fields["date-created"].orEmpty()
-			Article(
-				slug = fields.getValue("routeOverride").removeSuffix("/index").trim('/').removePrefix("articles/"),
-				title = fields.getValue("title"),
-				description = fields.getValue("description"),
-				created = created,
-				modified = fields["date-modified"] ?: created,
-				image = fields["image"],
-				body = lines.drop(end + 1).joinToString("\n").trim().replace(rootRelativeLink, "]($baseUrl/"),
-			)
+		val articles = Articles.read(articleDir.asFile).map {
+			Article(it.slug, it.title, it.description, it.created, it.body.replace(rootRelativeLink, "]($baseUrl/"), it.modified, it.image)
 		}.sortedWith(compareByDescending<Article> { it.created }.thenBy { it.title })
 
 		val articlesDir = articlesOut.get().asFile
@@ -730,11 +727,11 @@ val generateLlmsFilesTask = tasks.register("generateLlmsFiles") {
 }
 
 tasks.named("jsProcessResources") {
-	dependsOn(downloadDataTask)
+	dependsOn(downloadDataTask, generateArticlesTask)
 }
 
 tasks.matching { it.name.endsWith("KotlinJs") }.configureEach {
-	dependsOn(downloadDataTask)
+	dependsOn(downloadDataTask, generateArticlesTask)
 }
 
 /** Kobweb logs a page that timed out and moves on, so without this check a missing project page ships as a 404. */
@@ -742,7 +739,7 @@ tasks.named("kobwebExport") {
 	/** The full-stack layout, Kobweb's default, writes its pages one folder deeper than the static one. */
 	val static = providers.gradleProperty("kobwebExportLayout").orNull == "STATIC"
 	val pages = layout.projectDirectory.dir(if (static) ".kobweb/site" else ".kobweb/site/pages")
-	val routes = projectPages.keys.toList()
+	val routes = projectPages.keys.toList() + articleRoutes
 	doLast {
 		val missing = routes.filterNot { pages.file("${it.removePrefix("/")}index.html").asFile.isFile }
 		if (missing.isNotEmpty()) throw GradleException("The export has no page for $missing, see the timeouts above.")
