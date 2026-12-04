@@ -11,6 +11,7 @@ object CodeTheme : StyleSheet() {
 	val commentColor = Color("#757575")
 	val functionColor = Color("#82aaff")
 	val keywordColor = Color("#c792ea")
+	val propertyColor = Color("#b2ccd6")
 	val punctuationColor = Color("#89ddff")
 	val stringColor = Color("#c3e88d")
 	val symbolColor = Color("#467cda")
@@ -100,6 +101,60 @@ object CodeTheme : StyleSheet() {
 		/** Inline event handlers (`onload="..."`) are JavaScript inside an attribute value, plain identifiers stay text-coloured. */
 		scope("value") style {
 			color(textColor)
+		}
+
+		litheTokens()
+	}
+
+	/** The token classes of `LitheHighlighter.kt`, colored like the Lithe website, whose scheme is the Material Darker of the Prism tokens above. */
+	private fun litheTokens() {
+		fun tokens(vararg names: String) = group(*names.map { className("t-$it") }.toTypedArray())
+
+		tokens("k", "b", "a") style {
+			color(keywordColor)
+			fontStyle(FontStyle.Italic)
+		}
+		tokens("m") style { color(keywordColor) }
+		tokens("s") style { color(stringColor) }
+		tokens("e", "o", "p") style { color(punctuationColor) }
+		tokens("c") style {
+			color(commentColor)
+			fontStyle(FontStyle.Italic)
+		}
+		tokens("n", "g") style { color(valueColor) }
+		tokens("i") style {
+			color(valueColor)
+			fontWeight(700)
+		}
+		tokens("t", "r") style { color(tagColor) }
+		tokens("f") style { color(functionColor) }
+		tokens("l") style {
+			color(functionColor)
+			fontStyle(FontStyle.Italic)
+		}
+		tokens("y") style { color(classColor) }
+		tokens("h") style {
+			color(classColor)
+			fontStyle(FontStyle.Italic)
+		}
+		tokens("v") style { color(propertyColor) }
+		tokens("x") style {
+			color(textColor)
+			fontStyle(FontStyle.Italic)
+		}
+		/** An inline block spans the whole line box, so the guides of consecutive lines join into one rule. */
+		tokens("u") style {
+			display(DisplayStyle.InlineBlock)
+			property("box-shadow", "inset 1px 0 rgb(255 255 255 / 0.09)")
+		}
+		/** A name of the Lithe API links to its documentation, underlined only on hover so the code keeps its look. */
+		type("a") + className("t-doc") style {
+			property("color", "inherit")
+			textDecoration("none")
+		}
+		type("a") + className("t-doc") + hover style {
+			property("text-decoration", "underline dotted")
+			property("text-underline-offset", "3px")
 		}
 	}
 }

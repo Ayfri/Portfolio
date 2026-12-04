@@ -2,12 +2,27 @@ package io.github.ayfri.externals
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import io.github.ayfri.utils.highlight
 import kotlinx.browser.document
 import kotlin.js.Promise
 
 external object Prism {
+	val hooks: PrismHooks
 	fun highlightAll()
 }
+
+external interface PrismHooks {
+	fun add(name: String, callback: (PrismEnv) -> Unit)
+}
+
+external interface PrismEnv {
+	val code: String
+	val language: String
+	var highlightedCode: String
+}
+
+/** The languages the bundled Prism has no grammar for and the Lithe highlighter knows, `lithe` being a `.lithe` component. */
+private val LITHE_LANGUAGES = setOf("lithe", "css", "shell", "sh", "bash", "powershell", "ps1", "console", "yaml", "yml", "toml")
 
 /** Loads Prism and its CSS once, on the first page with code. The CSS goes first in `<head>` so `CodeTheme` overrides the stock theme. */
 private val prism by lazy {
@@ -25,7 +40,13 @@ private val prism by lazy {
 			head.append(this)
 		}
 		script.addEventListener("load", { resolve(Unit) })
-	}.then { extendGrammars() }
+	}.then {
+		extendGrammars()
+		/** Prism escapes the code of a language it has no grammar for, then runs `before-insert`, so line numbers and the copy button still come from Prism. */
+		Prism.hooks.add("before-insert") { env ->
+			if (env.language in LITHE_LANGUAGES) env.highlightedCode = highlight(env.code, env.language)
+		}
+	}
 }
 
 /** Prism misses most classes and calls: PascalCase is a class except after a dot (`Machin.Truc` is an entry), plus Kotlin `buildString {` and `{ k -> }`. */
