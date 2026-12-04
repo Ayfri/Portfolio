@@ -15,6 +15,7 @@ import io.github.ayfri.components.IconLabel
 import io.github.ayfri.data.GitHubRepository
 import io.github.ayfri.data.portfolioData
 import io.github.ayfri.externals.HighlightCode
+import io.github.ayfri.formatShortDate
 import io.github.ayfri.jsonld.projectNodes
 import io.github.ayfri.layouts.PageLayout
 import io.github.ayfri.layouts.canonicalUrl
@@ -30,7 +31,6 @@ import org.jetbrains.compose.web.css.*
 import org.jetbrains.compose.web.css.AlignItems
 import org.jetbrains.compose.web.dom.*
 import web.location.location
-import kotlin.js.Date
 
 /** The URL of an HTML `src`/`href` attribute or of a markdown `[...](url)` link or image. */
 private val readmeUrlRegex = Regex("""((?:src|href)="|\]\()([^")\s]+)""")
@@ -42,8 +42,6 @@ private fun GitHubRepository.absoluteReadme() = readmeContent?.replace(readmeUrl
 	if (url.startsWith("#") || schemeRegex.containsMatchIn(url)) match.value
 	else "$prefix$htmlUrl/raw/$defaultBranch/${url.removePrefix("./").removePrefix("/")}"
 }
-
-private fun formatDate(date: String) = Date(date).toLocaleDateString("en-GB")
 
 @Page("{user}/{project}")
 @Composable
@@ -106,7 +104,7 @@ fun All() {
 						project.language?.let { Pair({ LucideCode() }, it) },
 						Pair({ LucideStar() }, "${project.stargazersCount} stars"),
 						Pair({ LucideGitBranch() }, "${project.forksCount} forks"),
-						Pair({ LucideHistory() }, "updated ${formatDate(project.updatedAt)}"),
+						Pair({ LucideHistory() }, "updated ${formatShortDate(project.updatedAt)}"),
 					).forEach { (icon, text) ->
 						IconLabel(text, icon = icon)
 					}
@@ -176,8 +174,8 @@ fun All() {
 								Triple({ LucideGitCommitHorizontal() }, "Commits", project.commitsCount.toString()),
 								Triple({ LucideUsers() }, "Contributors", project.contributorsCount.toString()),
 								Triple({ LucideHardDrive() }, "Size", "${project.size} KB"),
-								Triple({ LucideCalendarPlus() }, "Created", formatDate(project.createdAt)),
-								Triple({ LucideHistory() }, "Last push", formatDate(project.pushedAt)),
+								Triple({ LucideCalendarPlus() }, "Created", formatShortDate(project.createdAt)),
+								Triple({ LucideHistory() }, "Last push", formatShortDate(project.pushedAt)),
 								Triple({ LucideGlobe() }, "Visibility", project.visibility.replaceFirstChar { it.titlecase() }),
 								if (project.archived) Triple({ LucideArchive() }, "Archived", "Yes") else null,
 								if (project.fork) Triple({ LucideGitFork() }, "Fork", "Yes") else null,

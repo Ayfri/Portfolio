@@ -1,8 +1,6 @@
 package io.github.ayfri
 
 import io.github.ayfri.externals.parse
-import js.date.Date
-import js.intl.*
 import org.jetbrains.compose.web.attributes.AttrsScope
 import org.w3c.dom.Element
 import org.w3c.dom.HTMLParagraphElement
@@ -30,15 +28,18 @@ fun AttrsScope<HTMLParagraphElement>.markdownParagraph(
 	}
 }
 
-private val longDateOptions = DateTimeFormatOptions(
-	year = YearFormat.numeric,
-	month = MonthFormat.long,
-	day = DayFormat.numeric,
+private val monthNames = listOf(
+	"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December",
 )
 
-/** "November 13, 2023" for an ISO date, falling back to the raw day part rather than rendering "Invalid Date". */
-fun formatLongDate(isoDate: String) = runCatching {
-	val date = Date(isoDate)
-	check(!date.getTime().isNaN())
-	date.toLocaleDateString("en-US", longDateOptions)
-}.getOrElse { isoDate.substringBefore("T") }
+/**
+ * "November 13, 2023", read from the first 10 characters (`yyyy-MM-dd`) of an ISO string: `Date` and `Intl` cost about 110 ms on the first
+ * call of a throttled phone, and `Date` shows the previous day west of UTC.
+ */
+fun formatLongDate(isoDate: String): String {
+	val (year, month, day) = isoDate.take(10).split('-')
+	return "${monthNames[month.toInt() - 1]} ${day.toInt()}, $year"
+}
+
+/** "13/11/2023". */
+fun formatShortDate(isoDate: String) = isoDate.take(10).split('-').asReversed().joinToString("/")
