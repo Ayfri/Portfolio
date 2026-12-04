@@ -97,16 +97,18 @@ object AppStyle : StyleSheet() {
 
 	init {
 		/** Page swaps started by [enableViewTransitions]: the old page lifts away, the new one rises in. */
+		/** Short on purpose: the new page already waits for Compose to render it, about 95 ms on an article. */
 		"::view-transition-old(root)" {
-			property("animation", "${pageOut.name} .2s ease-in both")
+			property("animation", "${pageOut.name} .15s ease-in both")
 		}
 
 		"::view-transition-new(root)" {
-			property("animation", "${pageIn.name} .4s cubic-bezier(.2, .8, .2, 1) .05s both")
+			property("animation", "${pageIn.name} .25s cubic-bezier(.2, .8, .2, 1) both")
 		}
 
-		"::view-transition-group(page-title)" {
-			property("animation-duration", ".45s")
+		/** Every named element (page title, article cover and title) morphs at one pace, the active tab overrides it below. */
+		"::view-transition-group(*)" {
+			property("animation-duration", ".35s")
 			property("animation-timing-function", "cubic-bezier(.2, .8, .2, 1)")
 		}
 

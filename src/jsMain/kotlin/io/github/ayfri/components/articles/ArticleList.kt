@@ -1,6 +1,7 @@
 package io.github.ayfri.components.articles
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import com.varabyte.kobweb.compose.css.*
 import com.varabyte.kobweb.navigation.Anchor
 import com.varabyte.kobweb.silk.components.icons.lucide.LucideCalendar
@@ -34,12 +35,15 @@ fun ArticleList(entries: List<ArticleEntry>, featureFirst: Boolean = false) {
 	Ul({
 		classes(ArticleListStyle.grid)
 	}) {
+		/** Keyed by path: a new filter or order moves the cards that stay instead of recomposing every card by its position. */
 		entries.forEachIndexed { index, entry ->
-			val featured = featureFirst && index == 0
-			Li({
-				if (featured) classes(ArticleListStyle.featuredItem)
-			}) {
-				ArticleCard(entry, featured)
+			key(entry.path) {
+				val featured = featureFirst && index == 0
+				Li({
+					if (featured) classes(ArticleListStyle.featuredItem)
+				}) {
+					ArticleCard(entry, featured)
+				}
 			}
 		}
 	}
@@ -57,6 +61,7 @@ private fun ArticleCard(entry: ArticleEntry, featured: Boolean) {
 				classes(ArticleListStyle.cover)
 			}) {
 				Img(image, "") {
+					attr(TRANSITION_NAME_ATTRIBUTE, entry.coverTransition)
 					attr("width", "1200")
 					attr("height", "630")
 					attr("loading", if (featured) "eager" else "lazy")
@@ -70,7 +75,7 @@ private fun ArticleCard(entry: ArticleEntry, featured: Boolean) {
 		}) {
 			/** The cover already shows the date and reading time, the featured card adds the last update beside its larger text. */
 			if (featured) ArticleMeta(entry.date, entry.dateModified, entry.readingTime)
-			H2 { Text(entry.title) }
+			H2({ attr(TRANSITION_NAME_ATTRIBUTE, entry.titleTransition) }) { Text(entry.title) }
 			P({ classes(ArticleListStyle.description) }) { Text(entry.desc.withoutMarkdownLinks()) }
 			TagList(entry.keywords, ArticleListStyle.keywords, max = if (featured) 5 else 3)
 		}

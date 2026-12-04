@@ -14,4 +14,8 @@ data class ArticleEntry(
 	val image: String?,
 	/** Level and text of every heading of the article body, code blocks excluded, title excluded. */
 	val headings: List<Pair<Int, String>>,
-)
+) {
+	/** The cover and the title of a card share these `view-transition-name`s with the article page, so they morph into its cover and heading. */
+	val coverTransition get() = "cover-${path.removePrefix("/articles/").trimEnd('/')}"
+	val titleTransition get() = "title-${path.removePrefix("/articles/").trimEnd('/')}"
+}
