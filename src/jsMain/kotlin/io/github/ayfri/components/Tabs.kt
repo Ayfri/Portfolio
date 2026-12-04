@@ -21,7 +21,9 @@ val tabs = listOf(
 @Composable
 fun Tab(tab: Tab, onClick: (SyntheticMouseEvent) -> Unit) {
 	Anchor(tab.link, {
-		if (tab.link == window.location.pathname) classes("active")
+		/** A section owns its sub-pages, so an article keeps Articles active and a project page My Projects. */
+		val path = window.location.pathname
+		if (path == tab.link || tab.link != "/" && path.startsWith(tab.link)) classes("active")
 
 		onClick(onClick)
 	}) {
