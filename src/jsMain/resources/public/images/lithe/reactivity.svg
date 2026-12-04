@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="626" viewBox="0 0 720 626" role="img" aria-label="Reactivity graphs, Lithe, Svelte and Solid">
+<style>
+	svg { --surface: #ffffff; --text: #191919; --muted: #666666; --axis: #c2c2c2; --lithe: #257de0; --svelte: #f47230; --solid: #a855d6; --compose: #00b894; }
+	.top { fill: #8a9094; } .front { fill: #3a3f42; } .side { fill: #16191b; }
+	.island-top { fill: #8ff3e0; } .island-front { fill: #2ee6c5; } .island-side { fill: #2b98c9; }
+	@media (prefers-color-scheme: dark) {
+		svg { --surface: #191919; --text: #efefef; --muted: #9c9c9c; --axis: #474747; --lithe: #338ced; --svelte: #e76624; --solid: #b36be0; --compose: #00a888; }
+		.top { fill: #ececea; } .front { fill: #b4b8ba; } .side { fill: #5d6164; }
+	}
+	text { font: 13px system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--text); }
+	.title { font-weight: 600; font-size: 14px; }
+	.muted { fill: var(--muted); }
+	.value { font-variant-numeric: tabular-nums; }
+</style>
+<rect width="720" height="626" rx="8" fill="var(--surface)"/>
+<rect x="16" y="7" width="10" height="10" rx="2" fill="var(--lithe)"/><svg x="32" y="5" width="14" height="14" viewBox="0 0 64 64"><path class="side" d="M30.22 33.03 20.9 38.41v10.77l9.32-5.39z"/><path class="front" d="M11.57 33.03 20.9 38.41v10.77l-9.33-5.39z"/><path class="top" d="M20.9 27.64l9.32 5.39-9.32 5.38-9.33-5.38z"/><path class="side" d="M30.22 20.21 20.9 25.59v10.77l9.32-5.39z"/><path class="front" d="M11.57 20.21 20.9 25.59v10.77l-9.33-5.39z"/><path class="top" d="M20.9 14.82l9.32 5.39-9.32 5.38-9.33-5.38z"/><path class="side" d="M41.33 39.44 32 44.82v10.77l9.33-5.38z"/><path class="front" d="M22.67 39.44 32 44.82v10.77l-9.33-5.38z"/><path class="top" d="M32 34.05l9.33 5.39L32 44.82l-9.33-5.38z"/><path class="side" d="M30.22 7.38 20.9 12.77v10.77l9.32-5.39z"/><path class="front" d="M11.57 7.38 20.9 12.77v10.77l-9.33-5.39z"/><path class="top" d="M20.9 2l9.32 5.38-9.32 5.39-9.33-5.39z"/><path class="side" d="M52.43 45.85 43.1 51.23V62l9.33-5.38z"/><path class="front" d="M33.78 45.85 43.1 51.23V62l-9.32-5.38z"/><path class="top" d="M43.1 40.46l9.33 5.39-9.33 5.38-9.32-5.38z"/><path class="island-side" d="M38.66 28.15 32 32v7.69l6.66-3.84z"/><path class="island-front" d="M25.34 28.15 32 32v7.69l-6.66-3.84z"/><path class="island-top" d="M32 24.31l6.66 3.84L32 32l-6.66-3.85z"/></svg><text x="52" y="16">Lithe</text>
+<rect x="126" y="7" width="10" height="10" rx="2" fill="var(--svelte)"/><svg x="142" y="5" width="14" height="14" viewBox="0 0 24 24" fill="var(--svelte)"><svg width="24" height="24" viewBox="0 0 256 308"><path fill="#ff3e00" d="M239.682 40.707C211.113-.182 154.69-12.301 113.895 13.69L42.247 59.356a82.2 82.2 0 0 0-37.135 55.056a86.57 86.57 0 0 0 8.536 55.576a82.4 82.4 0 0 0-12.296 30.719a87.6 87.6 0 0 0 14.964 66.244c28.574 40.893 84.997 53.007 125.787 27.016l71.648-45.664a82.18 82.18 0 0 0 37.135-55.057a86.6 86.6 0 0 0-8.53-55.577a82.4 82.4 0 0 0 12.29-30.718a87.57 87.57 0 0 0-14.963-66.244"/><path fill="#fff" d="M106.889 270.841c-23.102 6.007-47.497-3.036-61.103-22.648a52.7 52.7 0 0 1-9.003-39.85a50 50 0 0 1 1.713-6.693l1.35-4.115l3.671 2.697a92.5 92.5 0 0 0 28.036 14.007l2.663.808l-.245 2.659a16.07 16.07 0 0 0 2.89 10.656a17.14 17.14 0 0 0 18.397 6.828a15.8 15.8 0 0 0 4.403-1.935l71.67-45.672a14.92 14.92 0 0 0 6.734-9.977a15.92 15.92 0 0 0-2.713-12.011a17.16 17.16 0 0 0-18.404-6.832a15.8 15.8 0 0 0-4.396 1.933l-27.35 17.434a52.3 52.3 0 0 1-14.553 6.391c-23.101 6.007-47.497-3.036-61.101-22.649a52.68 52.68 0 0 1-9.004-39.849a49.43 49.43 0 0 1 22.34-33.114l71.664-45.677a52.2 52.2 0 0 1 14.563-6.398c23.101-6.007 47.497 3.036 61.101 22.648a52.7 52.7 0 0 1 9.004 39.85a51 51 0 0 1-1.713 6.692l-1.35 4.116l-3.67-2.693a92.4 92.4 0 0 0-28.037-14.013l-2.664-.809l.246-2.658a16.1 16.1 0 0 0-2.89-10.656a17.14 17.14 0 0 0-18.398-6.828a15.8 15.8 0 0 0-4.402 1.935l-71.67 45.674a14.9 14.9 0 0 0-6.73 9.975a15.9 15.9 0 0 0 2.709 12.012a17.16 17.16 0 0 0 18.404 6.832a15.8 15.8 0 0 0 4.402-1.935l27.345-17.427a52.2 52.2 0 0 1 14.552-6.397c23.101-6.006 47.497 3.037 61.102 22.65a52.68 52.68 0 0 1 9.003 39.848a49.45 49.45 0 0 1-22.34 33.12l-71.664 45.673a52.2 52.2 0 0 1-14.563 6.398"/></svg></svg><text x="162" y="16">Svelte</text>
+<rect x="236" y="7" width="10" height="10" rx="2" fill="var(--solid)"/><svg x="252" y="5" width="14" height="14" viewBox="0 0 24 24" fill="var(--solid)"><svg width="24" height="24" viewBox="256 239 256 239"><defs><linearGradient id="solid-a" x1="27.5" x2="152" y1="3" y2="63.5" gradientTransform="translate(249.56 233.12)scale(1.61006)" gradientUnits="userSpaceOnUse"><stop offset=".1" stop-color="#76b3e1"/><stop offset=".3" stop-color="#dcf2fd"/><stop offset="1" stop-color="#76b3e1"/></linearGradient><linearGradient id="solid-b" x1="95.8" x2="74" y1="32.6" y2="105.2" gradientTransform="translate(249.56 233.12)scale(1.61006)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#76b3e1"/><stop offset=".5" stop-color="#4377bb"/><stop offset="1" stop-color="#1f3b77"/></linearGradient><linearGradient id="solid-c" x1="18.4" x2="144.3" y1="64.2" y2="149.8" gradientTransform="translate(249.56 233.12)scale(1.61006)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#315aa9"/><stop offset=".5" stop-color="#518ac8"/><stop offset="1" stop-color="#315aa9"/></linearGradient><linearGradient id="solid-d" x1="75.2" x2="24.4" y1="74.5" y2="260.8" gradientTransform="translate(249.56 233.12)scale(1.61006)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4377bb"/><stop offset=".5" stop-color="#1a336b"/><stop offset="1" stop-color="#1a336b"/></linearGradient></defs><path fill="#76b3e1" d="M512 289.472s-85.333-62.791-151.347-48.301l-4.829 1.61c-9.66 3.221-17.711 8.05-22.542 14.491l-3.219 4.829l-24.152 41.862l41.863 8.051c17.71 11.27 40.251 16.101 61.182 11.27l74.063 14.491z"/><path fill="url(#solid-a)" d="M512 289.472s-85.333-62.791-151.347-48.301l-4.829 1.61c-9.66 3.221-17.711 8.05-22.542 14.491l-3.219 4.829l-24.152 41.862l41.863 8.051c17.71 11.27 40.251 16.101 61.182 11.27l74.063 14.491z" opacity=".3"/><path fill="#518ac8" d="m333.282 289.472l-6.439 1.611c-27.371 8.05-35.421 33.811-20.932 56.352c16.101 20.931 49.913 32.201 77.284 24.151l99.824-33.811s-85.334-62.792-149.737-48.303"/><path fill="url(#solid-b)" d="m333.282 289.472l-6.439 1.611c-27.371 8.05-35.421 33.811-20.932 56.352c16.101 20.931 49.913 32.201 77.284 24.151l99.824-33.811s-85.334-62.792-149.737-48.303" opacity=".3"/><path fill="url(#solid-c)" d="M465.308 361.925c-18.439-23.036-49.008-32.588-77.283-24.15l-99.823 32.201L256 426.328l180.327 30.592l32.201-57.963c6.441-11.271 4.831-24.15-3.22-37.032"/><path fill="url(#solid-d)" d="M433.106 418.277c-18.439-23.036-49.006-32.588-77.282-24.15L256 426.328s85.333 64.402 151.346 48.303l4.83-1.612c27.371-8.049 37.031-33.81 20.93-54.742"/></svg></svg><text x="272" y="16">Solid</text>
+<text class="title" x="16" y="42">Time of a step of each graph</text>
+<text class="muted" x="202" y="83.5" text-anchor="end">deep</text>
+<path d="M210 56h151.87628865979383q4 0 4 4v6q0 4 -4 4h-151.87628865979383z" fill="var(--lithe)"/>
+<text class="value" x="373.87628865979383" y="67.5">2.70 ms</text>
+<path d="M210 72h251.4639175257732q4 0 4 4v6q0 4 -4 4h-251.4639175257732z" fill="var(--svelte)"/>
+<text class="value" x="473.46391752577324" y="83.5">4.43 ms</text>
+<path d="M210 88h290.4329896907216q4 0 4 4v6q0 4 -4 4h-290.4329896907216z" fill="var(--solid)"/>
+<text class="value" x="512.4329896907216" y="99.5">5.10 ms</text>
+<text class="muted" x="202" y="139.5" text-anchor="end">broad</text>
+<path d="M210 112h79.71134020618557q4 0 4 4v6q0 4 -4 4h-79.71134020618557z" fill="var(--lithe)"/>
+<text class="value" x="301.7113402061856" y="123.5">1.45 ms</text>
+<path d="M210 128h131.6701030927835q4 0 4 4v6q0 4 -4 4h-131.6701030927835z" fill="var(--svelte)"/>
+<text class="value" x="353.6701030927835" y="139.5">2.35 ms</text>
+<path d="M210 144h176.41237113402062q4 0 4 4v6q0 4 -4 4h-176.41237113402062z" fill="var(--solid)"/>
+<text class="value" x="398.41237113402065" y="155.5">3.13 ms</text>
+<text class="muted" x="202" y="195.5" text-anchor="end">diamond</text>
+<path d="M210 168h53.73195876288659q4 0 4 4v6q0 4 -4 4h-53.73195876288659z" fill="var(--lithe)"/>
+<text class="value" x="275.7319587628866" y="179.5">1.00 ms</text>
+<path d="M210 184h105.69072164948452q4 0 4 4v6q0 4 -4 4h-105.69072164948452z" fill="var(--svelte)"/>
+<text class="value" x="327.69072164948454" y="195.5">1.90 ms</text>
+<path d="M210 200h82.59793814432989q4 0 4 4v6q0 4 -4 4h-82.59793814432989z" fill="var(--solid)"/>
+<text class="value" x="304.5979381443299" y="211.5">1.50 ms</text>
+<text class="muted" x="202" y="251.5" text-anchor="end">triangle</text>
+<path d="M210 224h34.96907216494846q4 0 4 4v6q0 4 -4 4h-34.96907216494846z" fill="var(--lithe)"/>
+<text class="value" x="256.96907216494844" y="235.5">0.68 ms</text>
+<path d="M210 240h59.50515463917527q4 0 4 4v6q0 4 -4 4h-59.50515463917527z" fill="var(--svelte)"/>
+<text class="value" x="281.50515463917526" y="251.5">1.10 ms</text>
+<path d="M210 256h63.83505154639175q4 0 4 4v6q0 4 -4 4h-63.83505154639175z" fill="var(--solid)"/>
+<text class="value" x="285.83505154639175" y="267.5">1.18 ms</text>
+<text class="muted" x="202" y="307.5" text-anchor="end">mux</text>
+<path d="M210 280h99.91752577319586q4 0 4 4v6q0 4 -4 4h-99.91752577319586z" fill="var(--lithe)"/>
+<text class="value" x="321.91752577319585" y="291.5">1.80 ms</text>
+<path d="M210 296h133.11340206185568q4 0 4 4v6q0 4 -4 4h-133.11340206185568z" fill="var(--svelte)"/>
+<text class="value" x="355.1134020618557" y="307.5">2.38 ms</text>
+<path d="M210 312h131.67010309278348q4 0 4 4v6q0 4 -4 4h-131.67010309278348z" fill="var(--solid)"/>
+<text class="value" x="353.6701030927835" y="323.5">2.35 ms</text>
+<text class="muted" x="202" y="363.5" text-anchor="end">repeated</text>
+<path d="M210 336h50.84536082474227q4 0 4 4v6q0 4 -4 4h-50.84536082474227z" fill="var(--lithe)"/>
+<text class="value" x="272.8453608247423" y="347.5">0.95 ms</text>
+<path d="M210 352h79.71134020618557q4 0 4 4v6q0 4 -4 4h-79.71134020618557z" fill="var(--svelte)"/>
+<text class="value" x="301.7113402061856" y="363.5">1.45 ms</text>
+<path d="M210 368h68.16494845360825q4 0 4 4v6q0 4 -4 4h-68.16494845360825z" fill="var(--solid)"/>
+<text class="value" x="290.16494845360825" y="379.5">1.25 ms</text>
+<text class="muted" x="202" y="419.5" text-anchor="end">unstable</text>
+<path d="M210 392h65.27835051546393q4 0 4 4v6q0 4 -4 4h-65.27835051546393z" fill="var(--lithe)"/>
+<text class="value" x="287.2783505154639" y="403.5">1.20 ms</text>
+<path d="M210 408h111.46391752577318q4 0 4 4v6q0 4 -4 4h-111.46391752577318z" fill="var(--svelte)"/>
+<text class="value" x="333.4639175257732" y="419.5">2.00 ms</text>
+<path d="M210 424h97.03092783505154q4 0 4 4v6q0 4 -4 4h-97.03092783505154z" fill="var(--solid)"/>
+<text class="value" x="319.03092783505156" y="435.5">1.75 ms</text>
+<text class="muted" x="202" y="475.5" text-anchor="end">avoidable</text>
+<path d="M210 448h89.81443298969072q4 0 4 4v6q0 4 -4 4h-89.81443298969072z" fill="var(--lithe)"/>
+<text class="value" x="311.8144329896907" y="459.5">1.63 ms</text>
+<path d="M210 464h169.19587628865978q4 0 4 4v6q0 4 -4 4h-169.19587628865978z" fill="var(--svelte)"/>
+<text class="value" x="391.19587628865975" y="475.5">3.00 ms</text>
+<path d="M210 480h110.02061855670102q4 0 4 4v6q0 4 -4 4h-110.02061855670102z" fill="var(--solid)"/>
+<text class="value" x="332.02061855670104" y="491.5">1.98 ms</text>
+<text class="muted" x="202" y="531.5" text-anchor="end">fanout</text>
+<path d="M210 504h283.2164948453608q4 0 4 4v6q0 4 -4 4h-283.2164948453608z" fill="var(--lithe)"/>
+<text class="value" x="505.2164948453608" y="515.5">4.97 ms</text>
+<path d="M210 520h416q4 0 4 4v6q0 4 -4 4h-416z" fill="var(--svelte)"/>
+<text class="value" x="638" y="531.5">7.28 ms</text>
+<path d="M210 536h387.1340206185567q4 0 4 4v6q0 4 -4 4h-387.1340206185567z" fill="var(--solid)"/>
+<text class="value" x="609.1340206185566" y="547.5">6.78 ms</text>
+<text class="muted" x="202" y="587.5" text-anchor="end">wide</text>
+<path d="M210 560h27.752577319587633q4 0 4 4v6q0 4 -4 4h-27.752577319587633z" fill="var(--lithe)"/>
+<text class="value" x="249.75257731958763" y="571.5">0.55 ms</text>
+<path d="M210 576h55.17525773195875q4 0 4 4v6q0 4 -4 4h-55.17525773195875z" fill="var(--svelte)"/>
+<text class="value" x="277.17525773195877" y="587.5">1.02 ms</text>
+<path d="M210 592h73.93814432989691q4 0 4 4v6q0 4 -4 4h-73.93814432989691z" fill="var(--solid)"/>
+<text class="value" x="295.9381443298969" y="603.5">1.35 ms</text>
+<line x1="209.5" y1="52" x2="209.5" y2="610" stroke="var(--axis)"/>
+</svg>

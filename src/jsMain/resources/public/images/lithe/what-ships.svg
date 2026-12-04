@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="300" viewBox="0 0 720 300" role="img" aria-label="What a page ships: a static page has no JavaScript, a page with islands has the code of its islands, a page that needs the browser at its root hydrates whole">
+<style>
+	svg { --surface: #ffffff; --text: #191919; --muted: #666666; --axis: #c2c2c2; --lithe: #257de0; --svelte: #f47230; --solid: #a855d6; --compose: #00b894; }
+	.top { fill: #8a9094; } .front { fill: #3a3f42; } .side { fill: #16191b; }
+	.island-top { fill: #8ff3e0; } .island-front { fill: #2ee6c5; } .island-side { fill: #2b98c9; }
+	@media (prefers-color-scheme: dark) {
+		svg { --surface: #191919; --text: #efefef; --muted: #9c9c9c; --axis: #474747; --lithe: #338ced; --svelte: #e76624; --solid: #b36be0; --compose: #00a888; }
+		.top { fill: #ececea; } .front { fill: #b4b8ba; } .side { fill: #5d6164; }
+	}
+	text { font: 13px system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--text); }
+	.title { font-weight: 600; font-size: 14px; }
+	.muted { fill: var(--muted); }
+	.value { font-variant-numeric: tabular-nums; }
+	.box { fill: var(--surface); stroke: var(--axis); stroke-width: 1.5; }
+	.lithe { fill: var(--lithe); fill-opacity: .16; stroke: var(--lithe); }
+	.absent { stroke-dasharray: 5 4; }
+	.arrow { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+	.head { fill: var(--muted); }
+	.small { font-size: 12px; }
+	.middle { text-anchor: middle; }
+</style>
+<rect width="720" height="300" rx="8" fill="var(--surface)"/>
+<text class="title" x="16" y="28">A static page</text>
+<text class="small muted" x="16" y="46">Nothing on it can change</text>
+<rect class="box quiet" x="16" y="58" width="216" height="140" rx="6"/>
+<rect class="box quiet" x="24" y="66" width="200" height="28" rx="6"/>
+<text class="small middle" x="124" y="84">Header</text>
+<rect class="box quiet" x="24" y="102" width="200" height="52" rx="6"/>
+<text class="small middle" x="124" y="132">Article</text>
+<rect class="box quiet" x="24" y="162" width="200" height="28" rx="6"/>
+<text class="small middle" x="124" y="180">Footer</text>
+<rect class="box quiet" x="16" y="214" width="60" height="26" rx="6"/>
+<text class="small middle" x="46" y="231">HTML</text>
+<rect class="box quiet" x="84" y="214" width="60" height="26" rx="6"/>
+<text class="small middle" x="114" y="231">CSS</text>
+<rect class="box absent" x="152" y="214" width="80" height="26" rx="6"/>
+<text class="small middle" x="192" y="231">app.mjs</text>
+<text class="small" x="16" y="262">app.mjs: none</text>
+<text class="small muted" x="16" y="280">0 B of JavaScript, the static example</text>
+<text class="title" x="252" y="28">A page with islands</text>
+<text class="small muted" x="252" y="46">Only some components can change</text>
+<rect class="box quiet" x="252" y="58" width="216" height="152" rx="6"/>
+<rect class="box quiet" x="260" y="66" width="200" height="28" rx="6"/>
+<text class="small middle" x="360" y="84">Header</text>
+<rect class="box lithe" x="260" y="102" width="200" height="28" rx="6"/>
+<text class="small middle" x="360" y="120">Counter</text>
+<rect class="box quiet" x="260" y="138" width="200" height="28" rx="6"/>
+<text class="small middle" x="360" y="156">Article</text>
+<rect class="box lithe" x="260" y="174" width="200" height="28" rx="6"/>
+<text class="small middle" x="360" y="192">Search</text>
+<rect class="box quiet" x="252" y="214" width="60" height="26" rx="6"/>
+<text class="small middle" x="282" y="231">HTML</text>
+<rect class="box quiet" x="320" y="214" width="60" height="26" rx="6"/>
+<text class="small middle" x="350" y="231">CSS</text>
+<rect class="box lithe" x="388" y="214" width="80" height="26" rx="6"/>
+<text class="small middle" x="428" y="231">app.mjs</text>
+<text class="small" x="252" y="262">app.mjs: the islands only</text>
+<text class="small muted" x="252" y="280">only the code of the islands</text>
+<text class="title" x="488" y="28">A page that hydrates whole</text>
+<text class="small muted" x="488" y="46">The root needs the browser</text>
+<rect class="box lithe" x="488" y="58" width="216" height="152" rx="6"/>
+<rect class="box lithe" x="496" y="66" width="200" height="28" rx="6"/>
+<text class="small middle" x="596" y="84">Header</text>
+<rect class="box lithe" x="496" y="102" width="200" height="28" rx="6"/>
+<text class="small middle" x="596" y="120">Counter</text>
+<rect class="box lithe" x="496" y="138" width="200" height="28" rx="6"/>
+<text class="small middle" x="596" y="156">Article</text>
+<rect class="box lithe" x="496" y="174" width="200" height="28" rx="6"/>
+<text class="small middle" x="596" y="192">Search</text>
+<rect class="box quiet" x="488" y="214" width="60" height="26" rx="6"/>
+<text class="small middle" x="518" y="231">HTML</text>
+<rect class="box quiet" x="556" y="214" width="60" height="26" rx="6"/>
+<text class="small middle" x="586" y="231">CSS</text>
+<rect class="box lithe" x="624" y="214" width="80" height="26" rx="6"/>
+<text class="small middle" x="664" y="231">app.mjs</text>
+<text class="small" x="488" y="262">app.mjs: the whole page</text>
+<text class="small muted" x="488" y="280">17.0 KB for todo, with Brotli</text>
+</svg>
