@@ -57,6 +57,16 @@ fun IconLabel(text: String, vararg classes: String, icon: Icon) {
 	}
 }
 
+/** One item of an [AppStyle.facts] list. */
+@Composable
+fun Fact(icon: Icon, value: String, label: String) {
+	Li {
+		icon()
+		B { Text(value) }
+		Text(label)
+	}
+}
+
 /** AVIF avatar with a PNG fallback, the `picture` wrapper uses `display: contents` so the parent sizes the `img` directly. */
 @Composable
 fun Avatar(alt: String, attrs: AttrsScope<HTMLImageElement>.() -> Unit) {

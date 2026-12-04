@@ -357,6 +357,34 @@ object AppStyle : StyleSheet() {
 		fontFamily(MONO_FONT_FAMILY, "monospace")
 	}
 
+	/** Mono row of [io.github.ayfri.components.Fact]s: a violet icon, a white value and a muted label, as under the home hero. */
+	val facts by style {
+		color(Color(TEXT_MUTED_COLOR))
+		display(DisplayStyle.Flex)
+		flexWrap(FlexWrap.Wrap)
+		fontFamily(MONO_FONT_FAMILY, "monospace")
+		fontSize(.85.cssRem)
+		gap(.4.cssRem, 1.6.cssRem)
+		listStyle(ListStyle.None)
+		margin(0.px)
+		padding(0.px)
+
+		"li" {
+			alignItems(AlignItems.Center)
+			display(DisplayStyle.Flex)
+			gap(.45.cssRem)
+		}
+
+		"svg" {
+			color(Color(VIOLET_COLOR))
+			fontSize(.8.cssRem)
+		}
+
+		"b" {
+			color(Color.white)
+		}
+	}
+
 	/** Secondary action: outlined, the accent only shows up on hover. */
 	val button by style {
 		alignItems(AlignItems.Baseline)

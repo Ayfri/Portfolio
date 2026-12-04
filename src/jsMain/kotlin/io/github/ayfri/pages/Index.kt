@@ -6,6 +6,7 @@ import com.varabyte.kobweb.core.Page
 import com.varabyte.kobweb.silk.components.icons.lucide.*
 import io.github.ayfri.*
 import io.github.ayfri.components.Avatar
+import io.github.ayfri.components.Fact
 import io.github.ayfri.components.GitHubIcon
 import io.github.ayfri.components.Icon
 import io.github.ayfri.components.IconHeading
@@ -64,15 +65,6 @@ fun HomeSectionHeader(icon: Icon, title: String, linkLabel: String, link: String
 			Text(linkLabel)
 			LucideArrowRight()
 		}
-	}
-}
-
-@Composable
-fun HomeFact(icon: Icon, value: String, label: String) {
-	Li {
-		icon()
-		B { Text(value) }
-		Text(label)
 	}
 }
 
@@ -149,12 +141,12 @@ fun Home() {
 				}
 
 				Ul({
-					classes(AppStyle.monoFont, HomeStyle.facts)
+					classes(AppStyle.facts, HomeStyle.facts)
 				}) {
-					HomeFact({ LucideStar() }, portfolio.repos.sumOf { it.stargazersCount }.toString(), "GitHub stars")
-					HomeFact({ LucideGitBranch() }, portfolio.repos.size.toString(), "public repositories")
-					HomeFact({ LucideTerminal() }, "$codingYears+", "years of code")
-					HomeFact({ LucidePenTool() }, articlesEntries.size.toString(), "articles")
+					Fact({ LucideStar() }, portfolio.repos.sumOf { it.stargazersCount }.toString(), "GitHub stars")
+					Fact({ LucideGitBranch() }, portfolio.repos.size.toString(), "public repositories")
+					Fact({ LucideTerminal() }, "$codingYears+", "years of code")
+					Fact({ LucidePenTool() }, articlesEntries.size.toString(), "articles")
 				}
 			}
 
@@ -438,29 +430,7 @@ object HomeStyle : StyleSheet() {
 	}
 
 	val facts by style {
-		color(Color(AppStyle.TEXT_MUTED_COLOR))
-		display(DisplayStyle.Flex)
-		flexWrap(FlexWrap.Wrap)
-		fontSize(.85.cssRem)
-		gap(.4.cssRem, 1.6.cssRem)
-		listStyle(ListStyle.None)
-		margin(2.4.cssRem, 0.px, 0.px)
-		padding(0.px)
-
-		"li" {
-			alignItems(AlignItems.Center)
-			display(DisplayStyle.Flex)
-			gap(.45.cssRem)
-		}
-
-		"svg" {
-			color(Color(AppStyle.VIOLET_COLOR))
-			fontSize(.8.cssRem)
-		}
-
-		"b" {
-			color(Color.white)
-		}
+		marginTop(2.4.cssRem)
 	}
 
 	/**
