@@ -392,7 +392,7 @@ object HomeStyle : StyleSheet() {
 
 	val alias by style {
 		color(Color(AppStyle.TEXT_MUTED_COLOR))
-		fontFamily(AppStyle.MONO_FONT_FAMILY, "monospace")
+		fontFamily(*AppStyle.MONO_FONTS)
 		fontSize(1.05.cssRem)
 		margin(.6.cssRem, 0.px, 1.8.cssRem)
 

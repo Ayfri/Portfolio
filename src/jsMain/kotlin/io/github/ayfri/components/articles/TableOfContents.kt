@@ -179,7 +179,7 @@ object TableOfContentsStyle : StyleSheet() {
 		alignItems(AlignItems.Center)
 		color(Color(AppStyle.TEXT_MUTED_COLOR))
 		display(DisplayStyle.Flex)
-		fontFamily(AppStyle.MONO_FONT_FAMILY, "monospace")
+		fontFamily(*AppStyle.MONO_FONTS)
 		fontSize(.75.cssRem)
 		fontWeight(700)
 		gap(.5.cssRem)

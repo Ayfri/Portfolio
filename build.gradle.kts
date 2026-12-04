@@ -386,6 +386,16 @@ val jetBrainsMonoFaces = listOf(Triple("Regular", 400, "normal"), Triple("Italic
 			"src:url(https://cdn.jsdelivr.net/gh/JetBrains/JetBrainsMono@2.304/fonts/webfonts/JetBrainsMono-$file.woff2) format('woff2')}"
 	}
 
+/**
+ * Arial and Courier New (or their metric clones) resized to the metrics of Source Sans 3 and JetBrains Mono, so the text keeps its line
+ * breaks and the layout stays put when the web fonts replace them (the swap alone measured a CLS of 0.30 on `/articles/`). Computed like
+ * Next.js does, from the latin upright faces (Source Sans 3 v20, JetBrains Mono 2.304) and the average width of English text.
+ */
+val fallbackFaces = listOf(
+	"Source Sans 3" to "local('Arial'),local('Arimo'),local('Liberation Sans');size-adjust:89.83%;ascent-override:113.99%;descent-override:44.53%",
+	"JetBrains Mono" to "local('Courier New'),local('Cousine'),local('Liberation Mono');size-adjust:99.98%;ascent-override:102.02%;descent-override:30%",
+).joinToString("") { (font, metrics) -> "@font-face{font-family:'$font Fallback';src:$metrics;line-gap-override:0%}" }
+
 kobweb {
 	app {
 		export {
@@ -434,7 +444,7 @@ kobweb {
 					}
 					link(href = "https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,300..800;1,300..800&display=swap", rel = "stylesheet")
 					style {
-						unsafe { raw(jetBrainsMonoFaces) }
+						unsafe { raw(jetBrainsMonoFaces + fallbackFaces) }
 					}
 
 					script(src = "https://www.googletagmanager.com/gtag/js?id=G-TS3BHPVFKK", type = "text/javascript") {

@@ -57,8 +57,9 @@ object AppStyle : StyleSheet() {
 	const val LINK_COLOR = "#6FEBF3"
 	const val LINK_HOVER_COLOR = "#C6F8FB"
 
-	const val MONO_FONT_FAMILY = "JetBrains Mono"
-	const val SANS_FONT_FAMILY = "Source Sans 3"
+	/** Each web font is followed by its fallback face from the global head (`build.gradle.kts`), sized to its metrics so the swap moves nothing. */
+	val MONO_FONTS = arrayOf("JetBrains Mono", "JetBrains Mono Fallback", "monospace")
+	val SANS_FONTS = arrayOf("Source Sans 3", "Source Sans 3 Fallback", "system-ui", "sans-serif")
 
 	val mobileFirstBreak = 890.px
 	val mobileSecondBreak = 810.px
@@ -149,7 +150,7 @@ object AppStyle : StyleSheet() {
 			)
 			backgroundRepeat("no-repeat, no-repeat, repeat")
 			color(Color(TEXT_COLOR))
-			fontFamily(SANS_FONT_FAMILY, "system-ui", "sans-serif")
+			fontFamily(*SANS_FONTS)
 			fontOpticalSizing(FontOpticalSizing.Auto)
 			fontSize(1.0625.cssRem)
 			lineHeight(1.6.number)
@@ -173,7 +174,7 @@ object AppStyle : StyleSheet() {
 		}
 
 		"h1, h2, h3" {
-			fontFamily(MONO_FONT_FAMILY, "monospace")
+			fontFamily(*MONO_FONTS)
 			letterSpacing((-0.02).em)
 			lineHeight(1.2.number)
 			property("text-wrap", "balance")
@@ -299,7 +300,7 @@ object AppStyle : StyleSheet() {
 		backgroundColor(Color(tint("white", 5)))
 		borderRadius(.4.cssRem)
 		color(Color(TEXT_MUTED_COLOR))
-		fontFamily(MONO_FONT_FAMILY, "monospace")
+		fontFamily(*MONO_FONTS)
 		fontSize(.78.cssRem)
 		padding(.2.cssRem, .6.cssRem)
 		whiteSpace(WhiteSpace.NoWrap)
@@ -356,7 +357,7 @@ object AppStyle : StyleSheet() {
 	}
 
 	val monoFont by style {
-		fontFamily(MONO_FONT_FAMILY, "monospace")
+		fontFamily(*MONO_FONTS)
 	}
 
 	/** Mono row of [io.github.ayfri.components.Fact]s: a violet icon, a white value and a muted label, as under the home hero. */
@@ -364,7 +365,7 @@ object AppStyle : StyleSheet() {
 		color(Color(TEXT_MUTED_COLOR))
 		display(DisplayStyle.Flex)
 		flexWrap(FlexWrap.Wrap)
-		fontFamily(MONO_FONT_FAMILY, "monospace")
+		fontFamily(*MONO_FONTS)
 		fontSize(.85.cssRem)
 		gap(.4.cssRem, 1.6.cssRem)
 		listStyle(ListStyle.None)

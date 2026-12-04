@@ -327,7 +327,7 @@ object ProjectStyle : StyleSheet() {
 		}
 
 		"dd" {
-			fontFamily(AppStyle.MONO_FONT_FAMILY, "monospace")
+			fontFamily(*AppStyle.MONO_FONTS)
 			fontSize(.9.cssRem)
 			margin(0.px)
 			textAlign(TextAlign.Right)

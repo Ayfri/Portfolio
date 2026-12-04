@@ -348,7 +348,7 @@ object PortfolioStyle : StyleSheet() {
 
 		"dt" {
 			color(Color.white)
-			fontFamily(AppStyle.MONO_FONT_FAMILY, "monospace")
+			fontFamily(*AppStyle.MONO_FONTS)
 			fontSize(.95.cssRem)
 			fontWeight(600)
 		}

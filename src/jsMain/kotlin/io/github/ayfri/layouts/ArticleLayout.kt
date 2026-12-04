@@ -191,7 +191,7 @@ object MarkdownStyle : StyleSheet() {
 		alignItems(AlignItems.Center)
 		color(Color(AppStyle.TEXT_MUTED_COLOR))
 		display(DisplayStyle.LegacyInlineFlex)
-		fontFamily(AppStyle.MONO_FONT_FAMILY, "monospace")
+		fontFamily(*AppStyle.MONO_FONTS)
 		fontSize(.85.cssRem)
 		gap(.4.cssRem)
 		textDecorationLine(TextDecorationLine.None)

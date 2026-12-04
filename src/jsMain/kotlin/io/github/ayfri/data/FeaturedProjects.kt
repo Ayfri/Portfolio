@@ -277,7 +277,7 @@ object FeaturedProjectStyle : StyleSheet() {
 		alignItems(AlignItems.Center)
 		color(Color(AppStyle.TEXT_MUTED_COLOR))
 		display(DisplayStyle.Flex)
-		fontFamily(AppStyle.MONO_FONT_FAMILY, "monospace")
+		fontFamily(*AppStyle.MONO_FONTS)
 		fontSize(0.85.cssRem)
 		gap(0.35.cssRem)
 		whiteSpace(WhiteSpace.NoWrap)

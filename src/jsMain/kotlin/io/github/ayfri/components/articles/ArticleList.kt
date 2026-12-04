@@ -158,7 +158,7 @@ object ArticleListStyle : StyleSheet() {
 
 		"h2" {
 			color(Color.white)
-			fontFamily(AppStyle.MONO_FONT_FAMILY, "monospace")
+			fontFamily(*AppStyle.MONO_FONTS)
 			fontSize(1.15.cssRem)
 			lineHeight(1.4.number)
 			margin(0.px)

@@ -101,7 +101,7 @@ object HeaderStyle : StyleSheet() {
 		alignItems(AlignItems.Center)
 		color(Color.white)
 		display(DisplayStyle.Flex)
-		fontFamily(AppStyle.MONO_FONT_FAMILY, "monospace")
+		fontFamily(*AppStyle.MONO_FONTS)
 		fontWeight(700)
 		gap(.65.cssRem)
 		marginRight(autoLength)

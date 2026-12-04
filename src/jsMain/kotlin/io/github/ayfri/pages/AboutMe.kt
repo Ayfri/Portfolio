@@ -484,7 +484,7 @@ object AboutMeStyle : StyleSheet() {
 				self + after style {
 					content("attr(data-date)".unsafeCast<Content>())
 					color(Color(AppStyle.TEXT_COLOR))
-					fontFamily(AppStyle.MONO_FONT_FAMILY, "monospace")
+					fontFamily(*AppStyle.MONO_FONTS)
 					fontWeight(700)
 					fontSize(.75.cssRem)
 
