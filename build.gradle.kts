@@ -4,7 +4,13 @@ import com.varabyte.kobweb.common.text.splitCamelCase
 import com.varabyte.kobweb.gradle.application.util.configAsKobwebApplication
 import com.varabyte.kobwebx.gradle.markdown.children
 import kotlinx.html.*
+import org.commonmark.ext.autolink.AutolinkExtension
+import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension
+import org.commonmark.ext.gfm.tables.TablesExtension
+import org.commonmark.ext.task.list.items.TaskListItemsExtension
 import org.commonmark.node.Text
+import org.commonmark.parser.Parser
+import org.commonmark.renderer.html.HtmlRenderer
 import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrLink
 import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsEnvSpec
 import java.net.HttpURLConnection
@@ -14,8 +20,24 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
+
+buildscript {
+	repositories {
+		mavenCentral()
+	}
+
+	/** CommonMark and the GFM extensions behind `MarkdownHtml`, which renders Markdown to HTML at build time. */
+	dependencies {
+		classpath(libs.commonmark)
+		classpath(libs.commonmark.ext.autolink)
+		classpath(libs.commonmark.ext.gfm.strikethrough)
+		classpath(libs.commonmark.ext.gfm.tables)
+		classpath(libs.commonmark.ext.task.list.items)
+	}
+}
 
 plugins {
 	alias(libs.plugins.kotlin.compose)
@@ -41,6 +63,7 @@ operator fun <K : Any, V : Any> MapProperty<K, V>.set(key: K, value: V) {
 
 val portfolioGeneratedResourcesRoot = layout.buildDirectory.dir("generated/portfolio-resources")
 val portfolioGeneratedKotlinRoot = layout.buildDirectory.dir("generated/portfolio-data/src/jsMain/kotlin")
+val portfolioProjectsResourcesRoot = layout.buildDirectory.dir("generated/portfolio-projects")
 
 /** `result.json` of the `api` branch, with camelCased keys. */
 abstract class PortfolioSnapshot : ValueSource<String, ValueSourceParameters.None> {
@@ -64,6 +87,77 @@ abstract class PortfolioSnapshot : ValueSource<String, ValueSourceParameters.Non
 	}
 }
 
+/** Renders Markdown to HTML with the GitHub extensions, in an `object` since task lambdas can't capture script functions. */
+object MarkdownHtml {
+	private val extensions = listOf(TablesExtension.create(), StrikethroughExtension.create(), AutolinkExtension.create(), TaskListItemsExtension.create())
+	private val parser = Parser.builder().extensions(extensions).build()
+	private val renderer = HtmlRenderer.builder().extensions(extensions).build()
+
+	fun render(markdown: String): String = renderer.render(parser.parse(markdown))
+}
+
+/**
+ * The part of the GitHub snapshot the site publishes and the files derived from it. It is an `object`, like `KspDeclarations`, because a task
+ * lambda that called a script function would capture the script, which the configuration cache can't serialize.
+ */
+object PortfolioProjects {
+	/** A repository without recent activity or a second star only links to GitHub. */
+	private const val ACTIVE_DAYS = 1095L
+	private val relativeUrl = Regex("""((?:src|href)="|\]\()([^")\s]+)""")
+	private val scheme = Regex("""^[a-zA-Z][a-zA-Z0-9+.-]*:""")
+
+	/** The repositories of `json`, split by the one rule every consumer shares: stars above one, or pushed or created within [ACTIVE_DAYS] days. */
+	@Suppress("UNCHECKED_CAST")
+	class Snapshot(json: String) {
+		val repos = (groovy.json.JsonSlurper().parseText(json) as Map<String, Any?>).getValue("repos") as List<Map<String, Any?>>
+		private val today = LocalDate.now()
+		private val split = repos.partition { repo ->
+			(repo["stargazersCount"] as Int) > 1 || listOf("pushedAt", "createdAt").any {
+				ChronoUnit.DAYS.between(LocalDate.parse((repo[it] as String).take(10)), today) <= ACTIVE_DAYS
+			}
+		}
+		val kept = split.first
+		val removed = split.second
+
+		/** Counted over every repository, the home page shows them as the GitHub totals. */
+		val stats = mapOf("repositories" to repos.size, "stars" to repos.sumOf { it["stargazersCount"] as Int })
+	}
+
+	/** The `val`s of the `external interface` [name] in `data/Entities.kt`. */
+	private fun fields(entities: String, name: String) =
+		Regex("""interface $name \{([^}]*)}""").find(entities)!!.groupValues[1].let { body -> Regex("""val (\w+)""").findAll(body).map { it.groupValues[1] }.toList() }
+
+	/** The Kotlin side of the snapshot: the kept repositories, reduced to the fields `Entities.kt` reads and `hasReadme` in place of the README. */
+	@Suppress("UNCHECKED_CAST")
+	fun kotlinJson(snapshot: Snapshot, entities: String): String {
+		val owner = fields(entities, "PartialUser")
+		val repository = fields(entities, "GitHubRepository")
+		fun Map<String, Any?>.pick(names: List<String>) = names.associateWith { name ->
+			check(name in this || name == "hasReadme") { "The snapshot has no '$name', read by Entities.kt." }
+			when (name) {
+				"hasReadme" -> !(this["readmeContent"] as String?).isNullOrBlank()
+				"owner" -> (this[name] as Map<String, Any?>).pick(owner)
+				else -> this[name]
+			}
+		}
+
+		return groovy.json.JsonOutput.toJson(mapOf("stats" to snapshot.stats, "repos" to snapshot.kept.map { it.pick(repository) }))
+	}
+
+	/** README links and images are relative to the repository, so they are rewritten to its raw files. */
+	fun readmeHtml(repo: Map<String, Any?>): String? {
+		val readme = (repo["readmeContent"] as String?)?.takeIf { it.isNotBlank() } ?: return null
+		return MarkdownHtml.render(readme.replace(relativeUrl) { match ->
+			val (prefix, url) = match.destructured
+			if (url.startsWith("#") || scheme.containsMatchIn(url)) match.value
+			else "$prefix${repo["htmlUrl"]}/raw/${repo["defaultBranch"]}/${url.removePrefix("./").removePrefix("/")}"
+		})
+	}
+
+	/** The project pages of the repositories the snapshot no longer lists send to GitHub, which is where their old links lead. */
+	fun redirects(snapshot: Snapshot) = snapshot.removed.joinToString("") { "/projects/${it["fullName"]}/ ${it["htmlUrl"]} 301\n" }
+}
+
 val portfolioSnapshot = providers.of(PortfolioSnapshot::class.java) {}
 
 /** Kobweb only takes extra export routes eagerly, so the export downloads the snapshot at configuration time and writes that same copy. */
@@ -71,24 +165,28 @@ val exportSnapshot: String? = portfolioSnapshot.takeIf { gradle.startParameter.t
 
 /** Every project page route with the date of its last update, empty outside the export. */
 val projectPages: Map<String, String> = exportSnapshot?.let { json ->
-	((groovy.json.JsonSlurper().parseText(json) as Map<*, *>)["repos"] as List<*>).map { it as Map<*, *> }
-		.associate { "/projects/${it["fullName"]}/" to (it["updatedAt"] as String).take(10) }
+	PortfolioProjects.Snapshot(json).kept.associate { "/projects/${it["fullName"]}/" to (it["updatedAt"] as String).take(10) }
 }.orEmpty()
 
 val downloadDataTask = tasks.register("downloadData") {
 	group = "build"
-	description = "Download the portfolio GitHub snapshot as JSON for the static site."
+	description = "Download the portfolio GitHub snapshot, then write its Kotlin copy, the rendered README of each project and the redirects of the dropped ones."
 
+	val entities = layout.projectDirectory.file("src/jsMain/kotlin/io/github/ayfri/data/Entities.kt")
 	val kotlinOutFile = portfolioGeneratedKotlinRoot.map { it.file("io/github/ayfri/data/PortfolioSnapshot.kt") }
+	val projectsOut = portfolioProjectsResourcesRoot.map { it.dir("public") }
 	val download = portfolioSnapshot
 	val snapshot = exportSnapshot
 
+	inputs.file(entities)
 	outputs.file(kotlinOutFile)
+	outputs.dir(projectsOut)
 	/** Dev builds keep the snapshot they have, `--rerun` refreshes it. The export always writes the copy its routes come from. */
 	outputs.upToDateWhen { snapshot == null }
 
 	doLast {
-		val toWrite = snapshot ?: download.get()
+		val data = PortfolioProjects.Snapshot(snapshot ?: download.get())
+		val json = PortfolioProjects.kotlinJson(data, entities.asFile.readText())
 
 		kotlinOutFile.get().asFile.apply {
 			parentFile.mkdirs()
@@ -97,13 +195,23 @@ val downloadDataTask = tasks.register("downloadData") {
 					"package io.github.ayfri.data",
 					"",
 					"internal val portfolioSnapshotJson = ${'"'}${'"'}${'"'}",
-					toWrite.replace("${'$'}", "${'$'}{'${'$'}'}"),
+					json.replace("${'$'}", "${'$'}{'${'$'}'}"),
 					"${'"'}${'"'}${'"'}",
 				).joinToString("\n")
 			)
 		}
+
+		val publicDir = projectsOut.get().asFile.apply { deleteRecursively() }
+		var readmes = 0
+		data.kept.forEach { repo ->
+			val html = PortfolioProjects.readmeHtml(repo) ?: return@forEach
+			publicDir.resolve("projects/${repo["fullName"]}/readme.html").apply { parentFile.mkdirs() }.writeText(html)
+			readmes++
+		}
+		publicDir.resolve("_redirects").writeText(PortfolioProjects.redirects(data))
+
 		logger.lifecycle(
-			"Generated '${kotlinOutFile.get()}' (${toWrite.length / 1024} KiB)",
+			"Generated '${kotlinOutFile.get()}' (${json.length / 1024} KiB), $readmes READMEs and ${data.removed.size} redirects out of ${data.repos.size} repositories",
 		)
 	}
 }
@@ -356,6 +464,7 @@ kotlin {
 
 		jsMain {
 			resources.srcDir(files(portfolioGeneratedResourcesRoot).builtBy("generateSitemap", "generateLlmsFiles"))
+			resources.srcDir(files(portfolioProjectsResourcesRoot).builtBy(downloadDataTask))
 			kotlin.srcDir(portfolioGeneratedKotlinRoot)
 
 			dependencies {

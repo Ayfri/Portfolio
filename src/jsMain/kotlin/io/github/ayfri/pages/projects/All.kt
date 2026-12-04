@@ -1,7 +1,6 @@
 package io.github.ayfri.pages.projects
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import com.varabyte.kobweb.compose.css.*
 import com.varabyte.kobweb.core.Page
 import com.varabyte.kobweb.core.rememberPageContext
@@ -12,14 +11,12 @@ import io.github.ayfri.components.GitHubIcon
 import io.github.ayfri.components.Icon
 import io.github.ayfri.components.IconHeading
 import io.github.ayfri.components.IconLabel
-import io.github.ayfri.data.GitHubRepository
+import io.github.ayfri.components.StaticHtml
 import io.github.ayfri.data.portfolioData
-import io.github.ayfri.externals.HighlightCode
 import io.github.ayfri.formatShortDate
 import io.github.ayfri.jsonld.projectNodes
 import io.github.ayfri.layouts.PageLayout
 import io.github.ayfri.layouts.canonicalUrl
-import io.github.ayfri.markdownParagraph
 import io.github.ayfri.utils.list
 import io.github.ayfri.utils.size
 import org.jetbrains.compose.web.attributes.ATarget
@@ -31,17 +28,6 @@ import org.jetbrains.compose.web.css.*
 import org.jetbrains.compose.web.css.AlignItems
 import org.jetbrains.compose.web.dom.*
 import web.location.location
-
-/** The URL of an HTML `src`/`href` attribute or of a markdown `[...](url)` link or image. */
-private val readmeUrlRegex = Regex("""((?:src|href)="|\]\()([^")\s]+)""")
-private val schemeRegex = Regex("""^[a-zA-Z][a-zA-Z0-9+.-]*:""")
-
-/** README links and images are relative to the repository, so they are rewritten to its raw files. */
-private fun GitHubRepository.absoluteReadme() = readmeContent?.replace(readmeUrlRegex) { match ->
-	val (prefix, url) = match.destructured
-	if (url.startsWith("#") || schemeRegex.containsMatchIn(url)) match.value
-	else "$prefix$htmlUrl/raw/$defaultBranch/${url.removePrefix("./").removePrefix("/")}"
-}
 
 @Page("{user}/{project}")
 @Composable
@@ -64,9 +50,6 @@ fun All() {
 	) {
 		Style(ProjectStyle)
 		Style(CodeTheme)
-		HighlightCode()
-
-		val readme = remember(project) { project.absoluteReadme() }
 
 		Div({
 			classes(AppStyle.sections)
@@ -122,9 +105,11 @@ fun All() {
 			Div({
 				classes(ProjectStyle.layout)
 			}) {
-				P({
-					markdownParagraph(readme ?: "No README provided.", false, AppStyle.card, ProjectStyle.readme)
-				})
+				if (project.hasReadme) {
+					StaticHtml("/projects/${project.fullName}/readme.html", { classes(AppStyle.card, ProjectStyle.readme) })
+				} else {
+					P({ classes(AppStyle.card, ProjectStyle.readme) }) { Text("No README provided.") }
+				}
 
 				Aside({
 					classes(ProjectStyle.sidebar)

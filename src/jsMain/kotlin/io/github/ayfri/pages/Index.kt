@@ -143,8 +143,8 @@ fun Home() {
 				Ul({
 					classes(AppStyle.facts, HomeStyle.facts)
 				}) {
-					Fact({ LucideStar() }, portfolio.repos.sumOf { it.stargazersCount }.toString(), "GitHub stars")
-					Fact({ LucideGitBranch() }, portfolio.repos.size.toString(), "public repositories")
+					Fact({ LucideStar() }, portfolio.stats.stars.toString(), "GitHub stars")
+					Fact({ LucideGitBranch() }, portfolio.stats.repositories.toString(), "public repositories")
 					Fact({ LucideTerminal() }, "$codingYears+", "years of code")
 					Fact({ LucidePenTool() }, articlesEntries.size.toString(), "articles")
 				}

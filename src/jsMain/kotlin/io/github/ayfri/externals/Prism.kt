@@ -82,3 +82,8 @@ private fun extendGrammars(): Unit = js("""
 fun HighlightCode() = LaunchedEffect(Unit) {
 	prism.then { Prism.highlightAll() }
 }
+
+/** Highlights the code blocks under [container], once Prism has loaded. */
+fun highlightCode(container: Element) {
+	prism.then { Prism.highlightAllUnder(container) }
+}

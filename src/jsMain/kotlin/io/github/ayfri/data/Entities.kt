@@ -2,10 +2,18 @@ package io.github.ayfri.data
 
 import kotlinx.js.JsPlainObject
 
-
+/** The `downloadData` task writes this shape: the fields declared here and nothing more, for the repositories that get a project page. */
 @JsPlainObject
 external interface GitHubData {
 	val repos: Array<GitHubRepository>
+	val stats: GitHubStats
+}
+
+/** Totals over every repository, the ones without a project page included. */
+@JsPlainObject
+external interface GitHubStats {
+	val repositories: Int
+	val stars: Int
 }
 
 @JsPlainObject
@@ -19,6 +27,7 @@ external interface GitHubRepository {
 	val fork: Boolean
 	val forksCount: Int
 	val fullName: String
+	val hasReadme: Boolean
 	val homepage: String?
 	val htmlUrl: String
 	val isTemplate: Boolean
@@ -27,7 +36,6 @@ external interface GitHubRepository {
 	val openIssuesCount: Int
 	val owner: PartialUser
 	val pushedAt: String
-	val readmeContent: String?
 	val size: Int
 	val stargazersCount: Int
 	val topics: Array<String>
