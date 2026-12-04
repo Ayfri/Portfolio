@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 480" width="1000" height="480" role="img" aria-label="The Gradle build: five sources go through their own task and the generated files feed kobwebExport">
+<defs>
+	<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#A7A0BD"/></marker>
+	<style>
+		text { font-family: "Source Sans 3", "Segoe UI", system-ui, sans-serif; fill: #ECE9F5; }
+		.mono { font-family: "JetBrains Mono", Consolas, ui-monospace, monospace; font-size: 14px; }
+		.sub { font-size: 13px; fill: #A7A0BD; }
+		.head { font-size: 13px; fill: #A7A0BD; letter-spacing: 0.08em; text-transform: uppercase; }
+		.src { fill: #A67CF51f; stroke: #A67CF5; stroke-width: 1.5; }
+		.task { fill: #3EE6F01a; stroke: #3EE6F0; stroke-width: 1.5; }
+		.out { fill: #EE74F21a; stroke: #EE74F2; stroke-width: 1.5; }
+		.arrow { stroke: #A7A0BD; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+	</style>
+</defs>
+<rect width="1000" height="480" rx="12" fill="#0B0916"/>
+
+<text class="head" x="24" y="34">Source</text>
+<text class="head" x="304" y="34">Gradle task</text>
+<text class="head" x="576" y="34">Generated</text>
+
+<rect class="src" x="24" y="52" width="238" height="64" rx="8"/>
+<text class="mono" x="40" y="80">articles/*.md</text>
+<text class="sub" x="40" y="100">front matter and Markdown</text>
+<rect class="task" x="304" y="52" width="224" height="64" rx="8"/>
+<text class="mono" x="320" y="80">generateArticles</text>
+<text class="sub" x="320" y="100">commonmark-java, at build time</text>
+<rect class="out" x="576" y="52" width="238" height="64" rx="8"/>
+<text class="mono" x="592" y="80">articles.kt, body.html</text>
+<text class="sub" x="592" y="100">entries, one HTML body each</text>
+<path class="arrow" d="M262 84H298"/><path class="arrow" d="M528 84H570"/><path class="arrow" d="M814 84H858"/>
+
+<rect class="src" x="24" y="134" width="238" height="64" rx="8"/>
+<text class="mono" x="40" y="162">pages/ + front matter</text>
+<text class="sub" x="40" y="182">@Page routes, date-modified</text>
+<rect class="task" x="304" y="134" width="224" height="64" rx="8"/>
+<text class="mono" x="320" y="162">generateSitemap</text>
+<text class="sub" x="320" y="182">routes with their lastmod</text>
+<rect class="out" x="576" y="134" width="238" height="64" rx="8"/>
+<text class="mono" x="592" y="162">sitemap.xml</text>
+<text class="sub" x="592" y="182">articles and project pages too</text>
+<path class="arrow" d="M262 166H298"/><path class="arrow" d="M528 166H570"/><path class="arrow" d="M814 166H858"/>
+
+<rect class="src" x="24" y="216" width="238" height="64" rx="8"/>
+<text class="mono" x="40" y="244">articles/*.md</text>
+<text class="sub" x="40" y="264">same files, another reader</text>
+<rect class="task" x="304" y="216" width="224" height="64" rx="8"/>
+<text class="mono" x="320" y="244">generateLlmsFiles</text>
+<text class="sub" x="320" y="264">for LLMs and feed readers</text>
+<rect class="out" x="576" y="216" width="238" height="64" rx="8"/>
+<text class="mono" x="592" y="244">llms.txt, feed.xml</text>
+<text class="sub" x="592" y="264">and a .md copy per article</text>
+<path class="arrow" d="M262 248H298"/><path class="arrow" d="M528 248H570"/><path class="arrow" d="M814 248H858"/>
+
+<rect class="src" x="24" y="298" width="238" height="64" rx="8"/>
+<text class="mono" x="40" y="326">result.json</text>
+<text class="sub" x="40" y="346">repository snapshot, api branch</text>
+<rect class="task" x="304" y="298" width="224" height="64" rx="8"/>
+<text class="mono" x="320" y="326">downloadData</text>
+<text class="sub" x="320" y="346">READMEs rendered to HTML</text>
+<rect class="out" x="576" y="298" width="238" height="64" rx="8"/>
+<text class="mono" x="592" y="326">PortfolioSnapshot.kt</text>
+<text class="sub" x="592" y="346">readme.html per project, redirects</text>
+<path class="arrow" d="M262 330H298"/><path class="arrow" d="M528 330H570"/><path class="arrow" d="M814 330H858"/>
+
+<rect class="src" x="24" y="380" width="238" height="64" rx="8"/>
+<text class="mono" x="40" y="408">Kotlin sources</text>
+<text class="sub" x="40" y="428">pages, components, styles</text>
+<rect class="task" x="304" y="380" width="224" height="64" rx="8"/>
+<text class="mono" x="320" y="408">KSP, esbuild</text>
+<text class="sub" x="320" y="428">KSP skipped if unchanged</text>
+<rect class="out" x="576" y="380" width="238" height="64" rx="8"/>
+<text class="mono" x="592" y="408">portfolio.js</text>
+<text class="sub" x="592" y="428">minified, named after its hash</text>
+<path class="arrow" d="M262 412H298"/><path class="arrow" d="M528 412H570"/><path class="arrow" d="M814 412H858"/>
+
+<rect x="862" y="52" width="114" height="392" rx="8" fill="#3EE6F01a" stroke="#3EE6F0" stroke-width="2"/>
+<text class="mono" x="919" y="240" text-anchor="middle" style="font-size:13px">kobwebExport</text>
+<text class="sub" x="919" y="266" text-anchor="middle">static HTML</text>
+<text class="sub" x="919" y="284" text-anchor="middle">for every route</text>
+
+<text class="sub" x="24" y="468">Every generated file lands in build/, none of them is committed.</text>
+</svg>
