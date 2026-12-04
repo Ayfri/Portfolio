@@ -1,39 +1,24 @@
 ---
-nav-title: Mastering kotlinx.serialization
-title: "Mastering kotlinx.serialization: Advanced Techniques, Custom Serializers and Performance"
-description: Advanced kotlinx.serialization techniques from a real Kotlin Multiplatform library, custom KSerializer, enum strategies, @KeepGeneratedSerializer, reflection-free polymorphic serialization with KSP, JSON and NBT, and measured performance optimizations.
-keywords: kotlinx.serialization, kotlin serialization, custom serializer, KSerializer, enum serialization, polymorphic serialization, sealed class serialization, sealed interface serialization, KeepGeneratedSerializer, generatedSerializer, JsonTransformingSerializer, JsonNamingStrategy, kotlin multiplatform serialization, kotlin/js serialization, ksp code generation, reflection-free serialization, kotlinx serialization performance, kotlin json serialization tutorial, kotlin serialization best practices 2026
+nav-title: Advanced kotlinx.serialization
+title: "Advanced kotlinx.serialization: The Custom Serializers Behind Kore"
+description: "The custom serializers that let [Kore](https://kore.ayfri.com) write hundreds of Minecraft formats to JSON and NBT without reflection: enum strategies, `@KeepGeneratedSerializer`, namespaced polymorphism generated with KSP, and the measured changes that made the first call fast."
+keywords: kotlinx.serialization, kotlin serialization, custom serializer, KSerializer, polymorphic serialization, sealed class serialization, KeepGeneratedSerializer, ksp, kotlin multiplatform, kotlinx serialization performance
 date-created: 2024-12-01
-date-modified: 2026-10-20
+date-modified: 2026-12-04
 root: .layouts.ArticleLayout
 image: /images/articles/kotlin-advanced-serialization.webp
 routeOverride: /articles/kotlin-advanced-serialization/index
 ---
 
-Explore the powerful features of [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization) with this comprehensive guide.
-Every technique here runs in production in [Kore](https://github.com/Ayfri/Kore), a Kotlin Multiplatform library that writes
-Minecraft data packs, and every performance number comes from a measured commit.
+[Kore](https://kore.ayfri.com), my Kotlin library for Minecraft datapacks, writes hundreds of formats: advancements, predicates, worldgen, item components, chat components. Most go to JSON, some to NBT, Minecraft's binary tag format, and almost none of them have the shape [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization) produces by default.
 
----
+This article collects the serializers I wrote for it, each with the problem it solves. Everything here runs in production, needs no reflection, and every performance number comes from a measured commit. As a reminder, the compiler plugin generates a `KSerializer` for every `@Serializable` class at build time, so the reflection problems below always come from your own code.
 
-## 1. Introduction to kotlinx.serialization
+## The setup behind this article
 
-**kotlinx.serialization** is a robust, multiplatform serialization library for Kotlin, designed to effortlessly convert Kotlin objects to
-and from various data formats such as JSON, ProtoBuf, CBOR, and more. A compiler plugin generates a `KSerializer` for every
-`@Serializable` class at build time, so the library itself needs no reflection.
+Kore uses:
 
-### Why Advanced Techniques?
-
-While the default serialization capabilities are sufficient for many use cases, complex projects often demand custom serialization
-strategies to handle specific requirements like polymorphism, custom naming conventions, or performance optimizations. Mastering these
-advanced techniques ensures your serialization logic remains maintainable, efficient, and tailored to your application's needs.
-
-### The Setup Behind This Guide
-
-[Kore](https://kore.ayfri.com) serializes hundreds of Minecraft formats (advancements, predicates, worldgen, item components, chat
-components) to JSON and to NBT, Minecraft's binary tag format. It uses:
-
-- **Kotlin 2.4** and **kotlinx.serialization 1.11**.
+- **Kotlin 2.4** and **kotlinx.serialization 1.12**.
 - **Kotlin Multiplatform**, targeting the JVM and JS (Kore also runs in a browser playground). `kotlin-reflect` calls like
   `memberProperties` or `createType()` don't exist on JS, so every serializer here is reflection-free.
 - **[knbt](https://github.com/BenWoodworth/knbt)** for the NBT format. The NBT branches in the snippets below are optional, drop them
@@ -43,16 +28,13 @@ components) to JSON and to NBT, Minecraft's binary tag format. It uses:
 You can explore Kore at [kore.ayfri.com](https://kore.ayfri.com) or on GitHub at
 [github.com/Ayfri/Kore](https://github.com/Ayfri/Kore).
 
-## 2. Crafting Custom Serializers
+## Writing a custom serializer
 
-Custom serializers allow you to override the default serialization behavior, providing fine-grained control over how your objects are
-serialized and deserialized.
+### When to customize
 
-### When to Customize
-
-- **Non-Standard Data Formats**: When dealing with APIs that expect a specific data structure not directly supported by default serializers.
-- **Shape Simplification**: When a class should collapse to a bare value in some cases, like `true` instead of `{"enabled":true}`.
-- **Polymorphic Serialization**: When the built-in class discriminator doesn't match the format you have to produce.
+- **Non-standard data formats**: When dealing with APIs that expect a specific data structure not directly supported by default serializers.
+- **Shape simplification**: When a class should collapse to a bare value in some cases, like `true` instead of `{"enabled":true}`.
+- **Polymorphic serialization**: When the built-in class discriminator doesn't match the format you have to produce.
 - **Performance**: When the default path builds intermediate trees or loads classes you don't need.
 
 ### Implementing `KSerializer`
@@ -97,9 +79,7 @@ open class EnumStringSerializer<T : Enum<T>>(
 - **deserialize**: Looks the string up in a map built on first use, and throws a `SerializationException` with the bad value instead of
   a bare `NoSuchElementException`.
 
----
-
-## 3. Enum Serialization Strategies
+## Enums
 
 Enums often require specific serialization formats to align with backend expectations or external APIs. For a one-off rename,
 `@SerialName("...")` on an entry is enough. When a whole family of enums follows the same rule, a reusable serializer saves you from
@@ -154,7 +134,7 @@ Resulting JSON:
 }
 ```
 
-### Custom Strings Through a Transform
+### Custom strings through a transform
 
 The transform handles the entries whose serialized name isn't derivable from the Kotlin name. Since decoding uses the same transform,
 the custom strings round-trip too:
@@ -205,9 +185,7 @@ Json.encodeToString(StatusOrdinalSerializer, Status.INACTIVE) // 1
 
 Keep in mind that ordinals change when someone reorders the entries, so only use them for formats you control on both ends.
 
----
-
-## 4. Wrapping the Generated Serializer with `@KeepGeneratedSerializer`
+## Wrapping the generated serializer with `@KeepGeneratedSerializer`
 
 Most custom serializers only need to tweak the output of the plugin-generated one: inline a property, drop a wrapper object, rename a key.
 The naive way rebuilds the object by hand with reflection (`memberProperties`, `getter.call`), which is slow, JVM-only and ignores
@@ -230,7 +208,7 @@ data class Config(val enabled: Boolean, val retryCount: Int? = null) {
 Things to know:
 
 - It's an `@ExperimentalSerializationApi` and requires Kotlin **2.0.20** or higher.
-- It's not allowed on classes involved in polymorphism (interfaces, sealed classes, abstract classes). Section 7 covers those.
+- It's not allowed on classes involved in polymorphism (interfaces, sealed classes, abstract classes). [Polymorphism with namespaced type names](#polymorphism-with-namespaced-type-names) covers those.
 - The delegate already applies `@SerialName`, defaults and nested serializers, so your code never touches properties directly.
 
 ### Respecting the `JsonNamingStrategy`
@@ -262,20 +240,13 @@ data object JsonNamingSnakeCaseStrategy : JsonNamingStrategy {
 }
 ```
 
----
-
-## 5. Simplifying Property Serialization with InlineAutoSerializer
+## Single-property wrappers with InlineAutoSerializer
 
 The `InlineAutoSerializer` serializes a single-property wrapper as its property value directly, like a value class, without the
-limitations of actual inline classes: the wrapper can extend a sealed class, hold a `var` or have several constructors.
+limitations of actual inline classes: the wrapper can extend a sealed class, hold a `var` or have several constructors. It works in both
+directions, and needs no reflection since a getter lambda and a constructor reference replace `KProperty1` and `createInstance()`.
 
-### Purpose
-
-- **Property Serialization**: Serialize a wrapper as its only property, in both directions.
-- **No Reflection**: A getter lambda and a constructor reference replace `KProperty1` and `createInstance()`.
-- **More Flexible than Inline Classes**: Value classes can't extend classes, `InlineAutoSerializer` has no such limit.
-
-### Usage Patterns
+### Usage
 
 ```kotlin
 import kotlinx.serialization.KSerializer
@@ -332,14 +303,12 @@ Resulting JSON:
 
 **Explanation:**
 
-- **Serializer Implementation**: `Storage::items` reads the value, `::Storage` rebuilds the wrapper when decoding.
+- **Serializer implementation**: `Storage::items` reads the value, `::Storage` rebuilds the wrapper when decoding.
 - **The `serialName` parameter**: `SerialDescriptor(name, original)` copies a descriptor under a new name. Two subtypes of the same sealed
   family wrapping the same type (say two `List<String>` wrappers) would otherwise share a serial name, and a lookup by serial name
-  (section 7) couldn't tell them apart.
+  (see [polymorphism](#polymorphism-with-namespaced-type-names)) couldn't tell them apart.
 
----
-
-## 6. Optimizing JSON Structures
+## Short forms of the same value
 
 Many formats accept a short form and a long form of the same value. These serializers write the short form whenever it carries the same
 information, and accept both when reading.
@@ -388,7 +357,7 @@ open class SinglePropertySimplifierSerializer<T : Any>(
 
 The `singleValueAt` helper works on any `Map<String, E>`, so Kore adds an `is NbtEncoder` branch doing the same on a knbt `NbtCompound`.
 
-**Example Usage**, with the `Config` class from section 4:
+**Example Usage**, with the `Config` class from [Wrapping the generated serializer](#wrapping-the-generated-serializer-with-keepgeneratedserializer):
 
 ```kotlin
 println(Json.encodeToString(Config(enabled = true)))                 // true
@@ -455,7 +424,7 @@ Json.decodeFromString<EntityTarget>("42")         // EntityTarget(name=null, id=
 
 Decoding `42` first tries `{"name":42}`, which a non-lenient `Json` rejects since `name` is a string, then `{"id":42}`, which works.
 
-### Transforming the Tree with `JsonTransformingSerializer`
+### Transforming the tree with `JsonTransformingSerializer`
 
 For JSON-only rewrites, the built-in `JsonTransformingSerializer` gives you hooks on the tree. Kore writes a worldgen provider as its bare
 value when its type is `minecraft:constant`:
@@ -481,16 +450,14 @@ open class ProviderSerializer<T : Any>(
 `{"type":"minecraft:constant","value":64}` becomes `64`, every other provider keeps its object. Override `transformDeserialize` the same
 way to accept the short form when reading.
 
----
-
-## 7. Polymorphic Serialization with Namespaces
+## Polymorphism with namespaced type names
 
 The built-in polymorphism writes a class discriminator holding the serial name of the subtype, so you end up adding
 `@SerialName("namespace:type")` to every subclass, which is tedious and error-prone. It also can't write a subtype that serializes to a
 bare array or primitive, nor move the fields into a nested property. A custom serializer handles all of this, with no per-class
 annotation.
 
-### Dispatching Without Reflection: `SealedDispatcher`
+### Dispatching without reflection: `SealedDispatcher`
 
 Serializing a sealed family needs the serializer of the value's subtype. Reflection (`serializer(value::class.createType())`) is
 JVM-only and slow, so the family gets a small object answering two questions:
@@ -520,7 +487,7 @@ abstract class SealedDispatcher<T : Any>(val serialName: String) {
 }
 ```
 
-Writing these by hand for dozens of families would be its own maintenance problem, so KSP generates them (section 8).
+Writing these by hand for dozens of families would be its own maintenance problem, so [KSP generates them](#generating-the-dispatchers-with-ksp).
 
 ### NamespacedPolymorphicSerializer
 
@@ -639,16 +606,16 @@ open class NamespacedPolymorphicSerializer<T : Any>(
 }
 ```
 
-Kore's version hardcodes the `minecraft:` namespace behind a `useMinecraftPrefix` flag, the `namespace` parameter here generalizes it.
+Kore's version has a few more parameters for the worldgen families that need them, like `suffix` to drop a shared class name ending (`UniformFloatProvider` becomes `uniform`).
 
-### Benefits
+### What it changes
 
-- **No Annotation Per Subclass**: Names come from the descriptor, `@SerialName` stays available as an override.
-- **Bare Subtypes**: A subtype serializing to an array or a primitive is written as-is, and decoded by trying each subtype.
-- **Format-Agnostic**: One wrapping logic for JSON and NBT, thanks to the generic `Map<String, E>` helpers.
-- **Fails Fast**: Two subtypes sharing a serial name throw on first decode instead of silently picking one.
+- **No annotation per subclass**: Names come from the descriptor, `@SerialName` stays available as an override.
+- **Bare subtypes**: A subtype serializing to an array or a primitive is written as-is, and decoded by trying each subtype.
+- **Format-agnostic**: One wrapping logic for JSON and NBT, thanks to the generic `Map<String, E>` helpers.
+- **Fails fast**: Two subtypes sharing a serial name throw on first decode instead of silently picking one.
 
-### Example Usage
+### Example
 
 Sealed classes and sealed interfaces both work:
 
@@ -715,7 +682,7 @@ Resulting JSON:
 
 Kore's advancement triggers use exactly this, with `outputName = "trigger"` and `moveIntoProperty = "conditions"`.
 
-### Enum-Like Sealed Families
+### Enum-like sealed families
 
 Some formats mix bare names and typed objects in the same field: `"override"` for a case without options,
 `{"type": "blend_to_gray", "brightness": 0.5, "factor": 1.0}` for one with options. A sealed family models it with `data object` and
@@ -781,9 +748,7 @@ Json.encodeToString<Modifier>(Modifier.BlendToGray(0.5f, 1f)) // {"type":"blend_
 
 A `data object` serializes to `{}`, which is how the serializer tells a bare case from a configurable one.
 
----
-
-## 8. Generating Polymorphic Serializers with KSP
+## Generating the dispatchers with KSP
 
 `@GeneratedSealedSerializer` is a plain marker annotation with `SOURCE` retention:
 
@@ -858,7 +823,7 @@ class SealedSerializerProcessor(private val codeGenerator: CodeGenerator, privat
 Passing the source files of the base type and every leaf to `Dependencies` keeps KSP incremental: editing one trigger only regenerates
 its family's file.
 
-### Why a `when` on the Simple Name
+### Why a `when` on the simple name
 
 The usual generated code is a `SealedClassSerializer`, the serializer the plugin itself builds for sealed classes. It takes the array of
 every subtype serializer in its constructor, so the first use of the family creates all of them and loads all their classes, even to
@@ -884,7 +849,7 @@ internal actual fun subtypeName(value: Any): String? = value::class.simpleName
 The `is` chain stays as the `else` branch for two cases: homonym subtypes (two leaves named `Item` in different packages get no name
 branch) and minified production JS, where class names no longer match the source.
 
-### Open Hierarchies: Generated Serializer Maps
+### Open hierarchies: generated serializer maps
 
 For a base type that isn't sealed (user code can add subtypes), a `@GeneratedSerializerMap` processor walks every class in the
 compilation, keeps the concrete subtypes of the base, and emits a plain map:
@@ -909,13 +874,11 @@ internal fun componentSerializerFor(value: Component) = (componentSerializers[va
 ```
 
 A map lookup on `value::class` replaces `serializer(value::class.createType())`, and works on JS. Unlike a `SealedDispatcher`,
-building this map creates every serializer in it (section 11 explains why that costs), which is the trade-off for a hierarchy with no
+building this map creates every serializer in it ([Load only what you serialize](#load-only-what-you-serialize) explains why that costs), which is the trade-off for a hierarchy with no
 closed list of subtypes to switch on. The processor resolves supertypes
 through a shared cache, so a hierarchy common to many candidates resolves once instead of once per candidate.
 
----
-
-## 9. Handling Complex Data Types
+## Other shapes
 
 Complex data types like tuples or lists of mixed types require specialized serializers to keep a compact, readable output.
 
@@ -1053,18 +1016,18 @@ println(Json.encodeToString(UserRoles(listOf("admin"))))         // {"roles":"ad
 println(Json.decodeFromString<UserRoles>("{\"roles\":\"admin\"}"))  // UserRoles(roles=[admin])
 ```
 
-### Bridging Two Formats: NbtAsJsonSerializer
+### Bridging two formats: NbtAsJsonSerializer
 
 A raw NBT value (`NbtTag`) inside a class that's also written as JSON needs a serializer that speaks both. With an NBT encoder, it writes
 the tag as-is, with a JSON encoder it converts the tag to a `JsonElement`. The reverse conversion has to guess tag types, and NBT lists
-hold a single tag type, so only a mixed array falls back to strings:
+hold a single tag type, so a mixed array is stored the way the game does it, each element in a compound under the empty key:
 
 ```kotlin
 private fun JsonElement.toNbtTag(): NbtTag = when (this) {
 	is JsonObject -> NbtCompound(mapValues { it.value.toNbtTag() })
 	is JsonArray -> map { it.toNbtTag() }.let { elements ->
 		if (elements.distinctBy { it::class }.size <= 1) NbtList.of(*elements.toTypedArray())
-		else NbtList(elements.map { it as? NbtString ?: NbtString(it.toString()) })
+		else NbtList(elements.map { NbtCompound(mapOf("" to it)) })
 	}
 
 	is JsonPrimitive -> when {
@@ -1077,11 +1040,9 @@ private fun JsonElement.toNbtTag(): NbtTag = when (this) {
 }
 ```
 
-`[1,2]` stays a list of ints, `[1,"a"]` becomes a list of strings.
+`[1,2]` stays a list of ints, `[1,"a"]` becomes `[{"":1},{"":"a"}]`.
 
----
-
-## 10. Breaking Initialization Cycles with LazySerializer
+## Breaking initialization cycles with LazySerializer
 
 A serializer declared as a `data object` builds its state when its class initializes. If class `A`'s serializer reads
 `B.serializer().descriptor` while `B`'s serializer reads `A`'s, one of them reads the other while it's still initializing, gets a `null`
@@ -1118,11 +1079,9 @@ data class PassengerSubPredicate(val entity: EntityPredicate) : EntitySubPredica
 }
 ```
 
-Note `delegate.value` instead of `by lazy`: section 11 explains why.
+Note `delegate.value` instead of `by lazy`: [`by lazy` on Kotlin/JS](#by-lazy-on-kotlinjs) explains why.
 
----
-
-## 11. Performance Optimization: Measured Results
+## Performance, measured
 
 Serialization in a DSL library is rarely a throughput problem: it's the **cold start**, the first call that initializes serializers and
 loads classes. Every number below comes from a Kore commit, with its measurement method.
@@ -1140,7 +1099,7 @@ loads classes. Every number below comes from a Kore commit, with its measurement
 | `lazy(...)` read through `.value` instead of a `by lazy` delegate ([bdee8ce](https://github.com/Ayfri/Kore/commit/bdee8ce3)) | 40 ms | 12 ms | `LazySerializer` decoding 20,000 values, Kotlin/JS |
 | No serializer on ~1,300 generated enums nothing serializes ([2bf85a5](https://github.com/Ayfri/Kore/commit/2bf85a54)) | 9,706 classes, 24.4 MB dev JS library, 71.7 s JVM compile | 8,387 classes, 23.4 MB dev JS library, 60.4 s JVM compile | Clean builds, compile times averaged |
 
-### Load Only What You Serialize
+### Load only what you serialize
 
 `mapOf("text" to TextComponent.serializer(), ...)` calls every `serializer()` when the map is built, which initializes every serializer
 and loads every class in it, even if you only ever write one type. A `when` does the same job lazily:
@@ -1158,7 +1117,7 @@ private fun serializerForType(type: String): KSerializer<out ChatComponent> = wh
 The same goes for a `SealedDispatcher`: `serializerOf` loads one subtype, and only decoding reaches `serializersBySerialName`, which
 loads the whole family.
 
-### Don't Round-Trip Through a Tree
+### Don't round-trip through a tree
 
 `encodeToJsonElement` followed by `encodeJsonElement` builds a whole `JsonElement` tree only to walk it again. When a serializer doesn't
 need to inspect the output, delegate straight to the encoder:
@@ -1175,7 +1134,7 @@ encoder.encodeSerializableValue(serializer, value)
 The same applies to string rendering: building a `JsonObject` to format a command argument, then unescaping the result, costs more than
 appending to a `StringBuilder`.
 
-### Read a Single Value with a Custom `AbstractEncoder`
+### Read a single value with a custom `AbstractEncoder`
 
 To get the serialized name of an enum or a value class as a `String`, `Json.encodeToJsonElement(value).jsonPrimitive.content` builds a
 tree for one value. A tiny encoder keeps it instead:
@@ -1212,7 +1171,7 @@ fun <T> serialNameOf(serializer: SerializationStrategy<T>, value: T) =
 
 `encodeEnum` stores the entry's serial name, so `@SerialName` on enum entries is respected.
 
-### Reuse Your `Json` Instances
+### Reuse your `Json` instances
 
 `Json { ... }` is not a cheap value to rebuild in a getter. Each instance owns a schema cache, and with a naming strategy, the
 name maps computed per descriptor live in that cache: a fresh `Json` per call recomputes them every time. Build it once, or cache it
@@ -1256,7 +1215,7 @@ private val delegate = lazy(provider)
 fun use() = delegate.value
 ```
 
-### Smaller Wins That Add Up
+### Smaller wins that add up
 
 - **Lookup maps built once**: `values.first { it.name.lowercase() == value }` scans the entries on every decode, a map built on first use
   doesn't (see `EnumStringSerializer`).
@@ -1267,29 +1226,27 @@ fun use() = delegate.value
 - **Measure cold and warm separately**: a cold JVM run shows class loading and initialization, warm rounds with several samples and their
   variance show the steady state. They point to different fixes.
 
----
+## Habits that keep them maintainable
 
-## 12. Best Practices and Performance Tips
+### Serializer reusability
 
-### Serializer Reusability
-
-- **Generic Base Classes**: Write `open class FooSerializer<T>(...)` once, then declare one `data object` per type. Kore has a handful of
+- **Generic base classes**: Write `open class FooSerializer<T>(...)` once, then declare one `data object` per type. Kore has a handful of
   base serializers for hundreds of classes.
-- **Delegate, Don't Rebuild**: Wrap `generatedSerializer()` and post-process its output instead of re-encoding properties by hand.
-- **Check Before Writing a New One**: Most new shapes are an existing serializer with another parameter.
+- **Delegate, don't rebuild**: Wrap `generatedSerializer()` and post-process its output instead of re-encoding properties by hand.
+- **Check before writing a new one**: Most new shapes are an existing serializer with another parameter.
 
-### Multiplatform Compatibility
+### Multiplatform compatibility
 
 - **No `kotlin-reflect`**: `memberProperties`, `createType()`, `isAccessible` and `createInstance()` are JVM-only. Use getters,
   constructor references and generated code instead.
-- **`expect`/`actual` for Hot Paths**: When the cheapest call differs per platform, like the class simple name, split it.
-- **Watch Minification**: Class names on minified JS don't match the source, keep a fallback for anything keyed on them.
+- **`expect`/`actual` for hot paths**: When the cheapest call differs per platform, like the class simple name, split it.
+- **Watch minification**: Class names on minified JS don't match the source, keep a fallback for anything keyed on them.
 
-### Error Handling
+### Error handling
 
-- **Descriptive Errors**: Name the type and the bad value, like `'foo' is not an entry of this enum.` or `No subtype 'foo' in Shape`.
+- **Descriptive errors**: Name the type and the bad value, like `'foo' is not an entry of this enum.` or `No subtype 'foo' in Shape`.
 - **Throw `SerializationException`**: Callers catching serialization failures expect it, not a `NoSuchElementException` from `first {}`.
-- **Fail at the Source**: Check invariants like unique serial names where the data is built, not where it's used.
+- **Fail at the source**: Check invariants like unique serial names where the data is built, not where it's used.
 
 ### Testing
 
@@ -1306,9 +1263,7 @@ fun configSimplifiesToItsOnlyProperty() {
 }
 ```
 
----
-
-## 13. FAQ
+## FAQ
 
 ### Does kotlinx.serialization use reflection?
 
@@ -1320,7 +1275,7 @@ getters, constructor references and KSP.
 
 For a plain object without any type field, set `classDiscriminatorMode = ClassDiscriminatorMode.NONE` on your `Json`, keeping in mind
 kotlinx.serialization can't decode polymorphic classes written in this mode. For a custom type field (namespaced names, bare subtypes, nested content), use a custom serializer like the
-`NamespacedPolymorphicSerializer` of section 7.
+`NamespacedPolymorphicSerializer` of [the polymorphism section](#polymorphism-with-namespaced-type-names).
 
 ### How do I keep the generated serializer when I write a custom one?
 
@@ -1330,39 +1285,23 @@ companion. It requires Kotlin 2.0.20 or higher and isn't allowed on sealed, abst
 ### Why is my first serialization call so slow?
 
 The first call initializes serializers and loads classes. Look for maps or lists that build every serializer upfront, `is` chains over
-large sealed families and `Json` instances rebuilt on every call (section 11).
+large sealed families and `Json` instances rebuilt on every call ([Performance, measured](#performance-measured)).
 
 ### How do I fix an `ExceptionInInitializerError` thrown by a serializer?
 
 It usually means two classes' serializers need each other during class initialization. Give one of them a `LazySerializer` with an
-explicit descriptor (section 10).
+explicit descriptor ([Breaking initialization cycles](#breaking-initialization-cycles-with-lazyserializer)).
 
 ### How do I write one serializer for JSON and another format?
 
 Check the encoder type: `is JsonEncoder` gives you `encoder.json`, `is NbtEncoder` (knbt) gives you `encoder.nbt`, and an `else` branch
 delegates with `encodeSerializableValue`. Keep the logic on `Map<String, E>` and both formats share it.
 
----
+## Wrapping up
 
-## 14. Conclusion
+Most of these serializers are short because they delegate: to the generated serializer, to a shared base class, or to code KSP writes at build time. The other lesson came from the performance table: the slow part was never encoding, it was the first call, and every fix there was about loading less.
 
-Mastering **kotlinx.serialization** empowers you to handle complex serialization scenarios with ease and efficiency. Delegating to the
-generated serializer keeps custom serializers short and reflection-free, KSP replaces what reflection would compute at runtime, and a few
-habits (load only what you serialize, skip intermediate trees, reuse `Json` instances) keep the first call fast.
-
-### Next Steps
-
-- **Explore More**: Dive deeper into the [kotlinx.serialization guide](https://github.com/Kotlin/kotlinx.serialization/blob/master/docs/serialization-guide.md)
-  to uncover additional features and capabilities.
-- **Experiment**: Apply the discussed techniques in your projects, measure cold and warm, and keep only what the numbers support.
-- **Contribute**: Engage with the Kotlin community to share insights, seek feedback, and contribute to the ongoing development of
-  serialization tools.
-
----
-
-## Appendix
-
-### Thanks
+## Thanks
 
 - [ephemient](https://github.com/ephemient)
 - [Ben Woodworth](https://github.com/BenWoodworth)
@@ -1370,36 +1309,37 @@ habits (load only what you serialize, skip intermediate trees, reuse `Json` inst
 
 For their help and insights on the subject.
 
-### Reference Implementation
+## Reference implementation
 
 All in [Kore's serializers package](https://github.com/Ayfri/Kore/tree/master/kore/src/commonMain/kotlin/io/github/ayfri/kore/serializers):
 
-- **Enum Serializers**:
+- **Enum serializers**:
   [SerializationUtils.kt](https://github.com/Ayfri/Kore/blob/master/kore/src/commonMain/kotlin/io/github/ayfri/kore/utils/SerializationUtils.kt) (`EnumStringSerializer`),
   [UppercaseSerializer.kt](https://github.com/Ayfri/Kore/blob/master/kore/src/commonMain/kotlin/io/github/ayfri/kore/serializers/UppercaseSerializer.kt),
   [LowercaseSerializer.kt](https://github.com/Ayfri/Kore/blob/master/kore/src/commonMain/kotlin/io/github/ayfri/kore/serializers/LowercaseSerializer.kt)
-- **Shape Serializers**:
+- **Shape serializers**:
   [InlineAutoSerializer.kt](https://github.com/Ayfri/Kore/blob/master/kore/src/commonMain/kotlin/io/github/ayfri/kore/serializers/InlineAutoSerializer.kt),
   [SinglePropertySimplifierSerializer.kt](https://github.com/Ayfri/Kore/blob/master/kore/src/commonMain/kotlin/io/github/ayfri/kore/serializers/SinglePropertySimplifierSerializer.kt),
   [EitherInlineSerializer.kt](https://github.com/Ayfri/Kore/blob/master/kore/src/commonMain/kotlin/io/github/ayfri/kore/serializers/EitherInlineSerializer.kt),
   [ProviderSerializer.kt](https://github.com/Ayfri/Kore/blob/master/kore/src/commonMain/kotlin/io/github/ayfri/kore/serializers/ProviderSerializer.kt)
-- **Polymorphic Serializers**:
+- **Polymorphic serializers**:
   [NamespacedPolymorphicSerializer.kt](https://github.com/Ayfri/Kore/blob/master/kore/src/commonMain/kotlin/io/github/ayfri/kore/serializers/NamespacedPolymorphicSerializer.kt),
   [EnumLikeSerializer.kt](https://github.com/Ayfri/Kore/blob/master/kore/src/commonMain/kotlin/io/github/ayfri/kore/serializers/EnumLikeSerializer.kt),
   [SealedDispatcher.kt](https://github.com/Ayfri/Kore/blob/master/kore/src/commonMain/kotlin/io/github/ayfri/kore/serializers/SealedDispatcher.kt)
-- **KSP Processors**:
+- **KSP processors**:
   [SealedSerializerProcessor.kt](https://github.com/Ayfri/Kore/blob/master/kore-ksp/src/main/kotlin/io/github/ayfri/kore/ksp/SealedSerializerProcessor.kt),
   [SerializerMapProcessor.kt](https://github.com/Ayfri/Kore/blob/master/kore-ksp/src/main/kotlin/io/github/ayfri/kore/ksp/SerializerMapProcessor.kt)
-- **Complex Types**:
+- **Complex types**:
   [TripleAsArraySerializer.kt](https://github.com/Ayfri/Kore/blob/master/kore/src/commonMain/kotlin/io/github/ayfri/kore/serializers/TripleAsArraySerializer.kt),
   [InlinableListSerializer.kt](https://github.com/Ayfri/Kore/blob/master/kore/src/commonMain/kotlin/io/github/ayfri/kore/serializers/InlinableListSerializer.kt),
   [NbtAsJsonSerializer.kt](https://github.com/Ayfri/Kore/blob/master/kore/src/commonMain/kotlin/io/github/ayfri/kore/serializers/NbtAsJsonSerializer.kt),
   [LazySerializer.kt](https://github.com/Ayfri/Kore/blob/master/kore/src/commonMain/kotlin/io/github/ayfri/kore/serializers/LazySerializer.kt)
 
-### Further Reading
+## Further reading
 
-- [kotlinx.serialization GitHub Repository](https://github.com/Kotlin/kotlinx.serialization)
-- [Official Kotlin Serialization Documentation](https://kotlinlang.org/docs/serialization.html)
+- [kotlinx.serialization GitHub repository](https://github.com/Kotlin/kotlinx.serialization)
+- [Official Kotlin Serialization documentation](https://kotlinlang.org/docs/serialization.html)
+- [kotlinx.serialization guide](https://github.com/Kotlin/kotlinx.serialization/blob/master/docs/serialization-guide.md)
 - [Custom serializers guide](https://github.com/Kotlin/kotlinx.serialization/blob/master/docs/serializers.md)
 - [Polymorphism guide](https://github.com/Kotlin/kotlinx.serialization/blob/master/docs/polymorphism.md)
 - [JSON features guide](https://github.com/Kotlin/kotlinx.serialization/blob/master/docs/json.md)
