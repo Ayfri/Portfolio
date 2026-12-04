@@ -15,7 +15,7 @@ import io.github.ayfri.components.LinkedInIcon
 import io.github.ayfri.data.FeaturedProjectCard
 import io.github.ayfri.data.FeaturedProjectStyle
 import io.github.ayfri.data.LINKEDIN_LINK
-import io.github.ayfri.data.REPO_LINK
+import io.github.ayfri.data.GITHUB_PROFILE
 import io.github.ayfri.data.featuredProjects
 import io.github.ayfri.data.portfolioData
 import io.github.ayfri.layouts.PageLayout
@@ -126,9 +126,9 @@ fun Home() {
 					}
 
 					listOf<Triple<String, Icon, String>>(
-						Triple("GitHub", { GitHubIcon() }, REPO_LINK),
+						Triple("GitHub", { GitHubIcon() }, GITHUB_PROFILE),
 						Triple("LinkedIn", { LinkedInIcon() }, LINKEDIN_LINK),
-						Triple("Email", { LucideMail() }, "mailto:pierre@ayfri.com"),
+						Triple("Email", { LucideMail() }, "mailto:$MAIL_TO"),
 					).forEach { (label, icon, url) ->
 						A(url, {
 							classes(AppStyle.iconButton, HomeStyle.iconLink)

@@ -8,7 +8,6 @@ import io.github.ayfri.MAIL_TO
 import io.github.ayfri.data.*
 import io.github.ayfri.ifNotBlank
 import js.uri.encodeURIComponent
-import kotlinx.browser.document
 import kotlinx.browser.window
 import org.jetbrains.compose.web.attributes.*
 import org.jetbrains.compose.web.css.*
@@ -16,50 +15,33 @@ import org.jetbrains.compose.web.css.AlignItems
 import org.jetbrains.compose.web.css.JustifyContent
 import org.jetbrains.compose.web.css.selectors.Nth
 import org.jetbrains.compose.web.dom.*
+import org.w3c.dom.HTMLFormElement
 import org.w3c.dom.HTMLInputElement
-import org.w3c.dom.HTMLTextAreaElement
 import kotlin.js.Date
 
 data class FooterSocial(val name: String, val icon: Icon, val url: String)
 
 val footerSocials = listOf(
 	FooterSocial("Discord", { DiscordIcon() }, DISCORD_LINK),
-	FooterSocial("GitHub", { GitHubIcon() }, REPO_LINK),
+	FooterSocial("GitHub", { GitHubIcon() }, GITHUB_PROFILE),
 	FooterSocial("LinkedIn", { LinkedInIcon() }, LINKEDIN_LINK),
 	FooterSocial("Twitch", { TwitchIcon() }, TWITCH_LINK),
 	FooterSocial("X", { XIcon() }, TWITTER_LINK),
 )
 
-data class ProjectLink(val name: String, val url: String)
+data class FooterLink(val name: String, val url: String, val icon: Icon, val download: String? = null)
 
-val projectLinks = listOf(
-	ProjectLink("Kore", "https://kore.ayfri.com"),
-	ProjectLink("Atom Clicker", "https://atom-clicker.ayfri.com"),
-	ProjectLink("PokeCards-Collector", "https://pokecards-collector.ayfri.com"),
-	ProjectLink("Cursors Draw", "https://cursors-draw.ayfri.com"),
-	ProjectLink("Realtime TodoList", "https://realtime-todolist.pages.dev"),
-	ProjectLink("GPT Images", "https://gpt-images.ayfri.com"),
-	ProjectLink("A* Follow", "https://afollow.ayfri.com"),
-	ProjectLink("Shayders", "https://shayders.ayfri.com"),
-)
-
-data class PageLink(val name: String, val url: String, val icon: Icon, val download: String? = null)
-
-val footerPages = listOf(
-	PageLink("Home", "/", { LucideHouse() }),
-	PageLink("About me", "/about-me/", { LucideUser() }),
-	PageLink("Skills", "/skills/", { LucideCode() }),
-	PageLink("Experiences", "/experiences/", { LucideBriefcase() }),
-	PageLink("Articles", "/articles/", { LucideNewspaper() }),
-	PageLink("This portfolio", "/portfolio/", { LucideFolderOpen() }),
-	PageLink("CV (English, PDF)", "/cv-en.pdf", { LucideFileDown() }, "CV Pierre Roy EN.pdf"),
-	PageLink("CV (French, PDF)", "/cv.pdf", { LucideFileDown() }, "CV Pierre Roy FR.pdf"),
+val footerResources = listOf(
+	FooterLink("CV (English, PDF)", "/cv-en.pdf", { LucideFileDown() }, "CV Pierre Roy EN.pdf"),
+	FooterLink("CV (French, PDF)", "/cv.pdf", { LucideFileDown() }, "CV Pierre Roy FR.pdf"),
+	FooterLink("RSS feed of the articles", "/feed.xml", { LucideRss() }),
+	FooterLink("Source code of this site", REPO_LINK, { LucideCode() }),
 )
 
 @Composable
 fun FooterContactField(
 	label: String,
-	id: String,
+	name: String,
 	range: IntRange,
 	autocomplete: String,
 	placeholder: String,
@@ -67,13 +49,14 @@ fun FooterContactField(
 	textArea: Boolean = false,
 ) {
 	Div {
-		Label(id) {
+		Label("contact-$name") {
 			Text(label)
 		}
 
 		val attrs: AttrsScope<*>.() -> Unit = {
 			classes(AppStyle.input)
-			id(id)
+			id("contact-$name")
+			attr("name", name)
 			if (required) attr("required", "")
 			attr("minlength", range.first.toString())
 			attr("maxlength", range.last.toString())
@@ -101,6 +84,46 @@ fun FooterColumn(heading: String, icon: Icon, content: @Composable () -> Unit) {
 	}
 }
 
+/** A real form, so the browser enforces `required` and the lengths before the submit handler builds the mail. */
+@Composable
+private fun ContactForm() {
+	Form(attrs = {
+		classes(FooterStyle.contactForm)
+		onSubmit { event ->
+			event.preventDefault()
+			val form = event.target.unsafeCast<HTMLFormElement>()
+			fun field(name: String) = form.elements.namedItem(name).unsafeCast<HTMLInputElement>().value.trim()
+
+			val name = field("name")
+			val subject = field("subject")
+			val body = "${field("message")}${name.ifNotBlank { "\n\n$name" }}"
+			window.location.href = "mailto:$MAIL_TO?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}"
+		}
+	}) {
+		Div({
+			classes(FooterStyle.contactInputs)
+		}) {
+			FooterContactField(label = "Name", name = "name", range = 1..64, autocomplete = "name", placeholder = "Jane Doe")
+			FooterContactField(
+				label = "Subject", name = "subject", required = true, range = 5..96, autocomplete = "off",
+				placeholder = "A project, a question, an opportunity",
+			)
+			FooterContactField(
+				label = "Message", name = "message", textArea = true, required = true, range = 16..2000, autocomplete = "off",
+				placeholder = "Tell me more about it",
+			)
+		}
+
+		Button({
+			classes(AppStyle.button, AppStyle.primaryButton, FooterStyle.sendButton)
+			type(ButtonType.Submit)
+		}) {
+			LucideSend()
+			Text("Send message")
+		}
+	}
+}
+
 @Composable
 fun Footer() {
 	Style(FooterStyle)
@@ -119,97 +142,18 @@ fun Footer() {
 				P({
 					classes(FooterStyle.contactHint)
 				}) {
-					Text("The form opens your mail app with everything already filled in.")
+					Text("The form opens your mail app with the message ready. You can also write to ")
+					A("mailto:$MAIL_TO") { Text(MAIL_TO) }
+					Text(" directly.")
 				}
 
-				Div({
-					classes(FooterStyle.contactInputs)
-				}) {
-					FooterContactField(label = "First name", id = "first-name", range = 1..20, autocomplete = "given-name", placeholder = "Jane")
-					FooterContactField(label = "Last name", id = "last-name", range = 1..32, autocomplete = "family-name", placeholder = "Doe")
-					FooterContactField(
-						label = "Subject", id = "subject", required = true, range = 5..96, autocomplete = "off",
-						placeholder = "A project, a question, an opportunity",
-					)
-					FooterContactField(
-						label = "Message", id = "message", textArea = true, required = true, range = 16..512, autocomplete = "off",
-						placeholder = "Tell me more about it",
-					)
-				}
-
-				Button({
-					classes(AppStyle.button, AppStyle.primaryButton, FooterStyle.sendButton)
-
-					onClick {
-						val firstName = (document.querySelector("#first-name") as HTMLInputElement).value
-						val lastName = (document.querySelector("#last-name") as HTMLInputElement).value
-						val subjectString = (document.querySelector("#subject") as HTMLInputElement).value
-						val message = (document.querySelector("#message") as HTMLTextAreaElement).value
-
-						val subject = subjectString.ifBlank { "No Subject" }
-						val name = "$firstName $lastName".trim()
-
-						/** Built from plain lines: `trimIndent` finds no indent to remove once a multi-line message is interpolated. */
-						val body = "${name.ifNotBlank { "Name: $name" }}\nSubject: $subject\n\n${message.ifNotBlank { "Message: $message" }}"
-
-						window.open("mailto:$MAIL_TO?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}", "_blank")
-					}
-				}) {
-					LucideSend()
-					Text("Send message")
-				}
+				ContactForm()
 			}
 
 			Div({
 				classes(FooterStyle.columns)
 			}) {
-				FooterColumn("Projects", { LucideRocket() }) {
-					Ul({
-						classes(FooterStyle.footerList)
-					}) {
-						projectLinks.forEach { project ->
-							Li {
-								A(project.url, {
-									target(ATarget.Blank)
-									title("Visit ${project.name}")
-								}) {
-									Text(project.name)
-								}
-							}
-						}
-
-						Li {
-							A("/projects/", {
-								classes(FooterStyle.moreLink)
-							}) {
-								Text("All projects")
-								LucideArrowRight()
-							}
-						}
-					}
-				}
-
-				FooterColumn("Pages", { LucideCompass() }) {
-					Ul({
-						classes(FooterStyle.footerList)
-					}) {
-						footerPages.forEach { page ->
-							Li {
-								A(page.url, {
-									page.download?.let {
-										target(ATarget.Blank)
-										attr("download", it)
-									}
-								}) {
-									page.icon()
-									Text(page.name)
-								}
-							}
-						}
-					}
-				}
-
-				FooterColumn("Elsewhere", { LucideSatelliteDish() }) {
+				FooterColumn("Elsewhere", { LucideAtSign() }) {
 					Div({
 						classes(FooterStyle.socialLinks)
 					}) {
@@ -233,14 +177,25 @@ fun Footer() {
 						LucideCoffee()
 						Text("Buy me a coffee")
 					}
+				}
 
-					A(GOOGLE_SOURCE_LINK, {
-						classes(FooterStyle.sourceLink)
-						target(ATarget.Blank)
-						attr("rel", "noopener noreferrer")
+				FooterColumn("Resources", { LucideFolderOpen() }) {
+					Ul({
+						classes(FooterStyle.footerList)
 					}) {
-						LucideStar()
-						Text("Add as a preferred source on Google")
+						footerResources.forEach { link ->
+							Li {
+								A(link.url, {
+									link.download?.let {
+										target(ATarget.Blank)
+										attr("download", it)
+									}
+								}) {
+									link.icon()
+									Text(link.name)
+								}
+							}
+						}
 					}
 				}
 			}
@@ -250,7 +205,12 @@ fun Footer() {
 			classes(FooterStyle.copyright)
 		}) {
 			P("© ${Date().getFullYear()} Pierre Roy")
-			P("Built with Kotlin and Kobweb")
+			P {
+				Text("Built with ")
+				A("https://kotlinlang.org", { target(ATarget.Blank) }) { Text("Kotlin") }
+				Text(" and ")
+				A("https://kobweb.varabyte.com", { target(ATarget.Blank) }) { Text("Kobweb") }
+			}
 		}
 	}
 }
@@ -270,7 +230,7 @@ object FooterStyle : StyleSheet() {
 		boxSizing(BoxSizing.BorderBox)
 		display(DisplayStyle.Grid)
 		gap(4.cssRem)
-		gridTemplateColumns("minmax(0, 1fr) minmax(0, 1.25fr)")
+		gridTemplateColumns("minmax(0, 1.4fr) minmax(0, 1fr)")
 		margin(0.px, autoLength)
 		maxWidth(1200.px)
 		padding(4.cssRem, 2.cssRem, 3.cssRem)
@@ -299,6 +259,15 @@ object FooterStyle : StyleSheet() {
 	val contactHint by style {
 		fontSize(.95.cssRem)
 		margin(.4.cssRem, 0.px, 1.5.cssRem)
+
+		"a" {
+			color(Color(AppStyle.LINK_COLOR))
+		}
+	}
+
+	val contactForm by style {
+		display(DisplayStyle.Flex)
+		flexDirection(FlexDirection.Column)
 	}
 
 	val contactInputs by style {
@@ -344,13 +313,14 @@ object FooterStyle : StyleSheet() {
 	}
 
 	val columns by style {
+		property("align-content", "start")
 		display(DisplayStyle.Grid)
 		gap(2.cssRem)
-		gridTemplateColumns("repeat(3, minmax(0, 1fr))")
+		gridTemplateColumns("repeat(2, minmax(0, 1fr))")
 
 		media(mediaMaxWidth(AppStyle.mobileThirdBreak)) {
 			self {
-				gridTemplateColumns("1fr 1fr")
+				gridTemplateColumns("1fr")
 			}
 		}
 	}
@@ -400,16 +370,6 @@ object FooterStyle : StyleSheet() {
 		}
 	}
 
-	val moreLink by style {
-		alignItems(AlignItems.Center)
-		display(DisplayStyle.LegacyInlineFlex)
-		gap(.4.cssRem)
-
-		"svg" {
-			fontSize(.75.cssRem)
-		}
-	}
-
 	val socialLinks by style {
 		display(DisplayStyle.Flex)
 		flexWrap(FlexWrap.Wrap)
@@ -434,24 +394,6 @@ object FooterStyle : StyleSheet() {
 		}
 	}
 
-	val sourceLink by style {
-		alignItems(AlignItems.Center)
-		color(Color(AppStyle.TEXT_MUTED_COLOR))
-		display(DisplayStyle.Flex)
-		fontSize(.95.cssRem)
-		gap(.55.cssRem)
-		marginTop(1.2.cssRem)
-
-		hover(self) style {
-			color(Color.white)
-		}
-
-		"svg" {
-			fontSize(.8.em)
-			opacity(.7)
-		}
-	}
-
 	val copyright by style {
 		borderTop(1.px, LineStyle.Solid, Color(AppStyle.BORDER_COLOR))
 		boxSizing(BoxSizing.BorderBox)
@@ -467,6 +409,14 @@ object FooterStyle : StyleSheet() {
 
 		"p" {
 			margin(0.px)
+		}
+
+		"a" {
+			color(Color(AppStyle.TEXT_COLOR))
+
+			hover(self) style {
+				color(Color(AppStyle.LINK_COLOR))
+			}
 		}
 
 		media(mediaMaxWidth(AppStyle.mobileFirstBreak)) {

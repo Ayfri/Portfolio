@@ -151,8 +151,6 @@ fun ArticleLayout(content: @Composable () -> Unit) {
 					content()
 
 					ShareSection(title, canonicalUrl)
-
-					PreferredSource()
 				}
 
 				if (headings.isNotEmpty()) {

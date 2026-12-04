@@ -8,7 +8,7 @@ import com.varabyte.kobweb.navigation.Anchor
 import com.varabyte.kobweb.silk.components.icons.lucide.LucideMenu
 import io.github.ayfri.AppStyle
 import io.github.ayfri.AppStyle.mobileSecondBreak
-import io.github.ayfri.data.REPO_LINK
+import io.github.ayfri.data.GITHUB_PROFILE
 import io.github.ayfri.localImage
 import io.github.ayfri.tint
 import kotlinx.browser.document
@@ -51,7 +51,7 @@ fun Header() {
 			}
 		}
 
-		A(REPO_LINK, {
+		A(GITHUB_PROFILE, {
 			target(ATarget.Blank)
 			classes(AppStyle.iconButton)
 			title("GitHub")

@@ -7,7 +7,7 @@ import com.varabyte.kobweb.core.init.InitKobweb
 import com.varabyte.kobweb.core.init.InitKobwebContext
 import io.github.ayfri.pages.NotFoundPage
 
-const val MAIL_TO = "pierre.ayfri@gmail.com"
+const val MAIL_TO = "pierre@ayfri.com"
 
 @App
 @Composable
