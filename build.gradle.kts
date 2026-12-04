@@ -742,6 +742,19 @@ tasks.named("kobwebExport") {
 	doLast {
 		val missing = routes.filterNot { pages.file("${it.removePrefix("/")}index.html").asFile.isFile }
 		if (missing.isNotEmpty()) throw GradleException("The export has no page for $missing, see the timeouts above.")
+
+		/**
+		 * The site script gets its content hash in its name, so `public/_headers` can cache it for a year without a visitor ever running an
+		 * old script against new pages.
+		 */
+		if (static) {
+			val script = pages.file("portfolio.js").asFile
+			val hash = MessageDigest.getInstance("SHA-256").digest(script.readBytes()).joinToString("") { "%02x".format(it) }.take(8)
+			script.renameTo(script.resolveSibling("portfolio.$hash.js"))
+			pages.asFile.walkTopDown().filter { it.extension == "html" }.forEach {
+				it.writeText(it.readText().replace("src=\"/portfolio.js\"", "src=\"/portfolio.$hash.js\""))
+			}
+		}
 	}
 }
 
