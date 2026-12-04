@@ -119,7 +119,7 @@ fun Figure(attrs: AttrsScope<HTMLElement>.() -> Unit, content: ContentBuilder<HT
 fun CodeBlock(text: String, lang: String) {
 	Pre {
 		Code(attrs = {
-			classes("language-$lang", "line-numbers")
+			classes("language-$lang")
 		}) {
 			Text(text)
 		}

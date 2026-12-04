@@ -22,7 +22,6 @@ fun AttrsScope<HTMLParagraphElement>.markdownParagraph(
 		it.querySelectorAll("pre > code").asList().forEach { node ->
 			val code = node.unsafeCast<Element>()
 			if (code.className.isEmpty()) code.classList.add("nohighlight")
-			code.classList.add("line-numbers")
 		}
 		onDispose {}
 	}
