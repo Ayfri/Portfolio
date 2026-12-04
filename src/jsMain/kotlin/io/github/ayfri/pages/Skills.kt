@@ -332,8 +332,8 @@ val skillsByLevel = listOf(
 		nowUsing = "Pretty much everything.",
 		level = 5,
 		description = """
-			Kotlin is a static type, object-oriented programing (OOP) language that is interoperable with the Java virtual machine, Java libraries and Android.
-			Kotlin saves time for developers as the less verbose language provides briefer and less redundant code. It can be compiled into JavaScript or an LLVM encoder.
+			Kotlin is a statically typed language from JetBrains, interoperable with Java, that is concise and null-safe.
+			It compiles to the JVM, to JavaScript and WebAssembly, and to native binaries through LLVM.
 		""".trimIndent(),
 		iconUrl = devIcon("kotlin"),
 		schoolProjects = listOf(
@@ -437,7 +437,7 @@ val skillsByLevel = listOf(
 		nowUsing = "Creating typed JS libraries.",
 		level = 5,
 		description = """
-			TypeScript is an open-source, object-oriented language developed and maintained by Microsoft, licensed under Apache 2 license.
+			TypeScript is an open-source, object-oriented language developed and maintained by Microsoft, licensed under the Apache 2.0 license.
 			TypeScript extends JavaScript by adding data types, classes and other object-oriented features with type-checking. It is a typed superset of JavaScript that compiles to plain JavaScript.
 		""".trimIndent(),
 		iconUrl = devIcon("typescript"),

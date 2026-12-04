@@ -89,7 +89,9 @@ private fun formatRelativeTime(dateString: String): String {
 		diffDays == 0 -> "today"
 		diffDays == 1 -> "yesterday"
 		diffDays < 30 -> "$diffDays days ago"
+		diffDays < 60 -> "1 month ago"
 		diffDays < 365 -> "${diffDays / 30} months ago"
+		diffDays < 730 -> "1 year ago"
 		else -> "${diffDays / 365} years ago"
 	}
 }
