@@ -121,6 +121,17 @@ data class BlogEntry(
 	val image: String?,
 )
 
+/**
+ * The faces of JetBrains Mono the site uses (regular, medium and bold, plus the regular italic of code comments), pinned to a release. They sit
+ * inline in the head because a linked stylesheet, even one preloaded, ends up render-blocking in the exported HTML. The Google Fonts link has no
+ * `preconnect`, since Cloudflare Fonts serves that stylesheet and its files from the site's own origin.
+ */
+val jetBrainsMonoFaces = listOf(Triple("Regular", 400, "normal"), Triple("Italic", 400, "italic"), Triple("Medium", 500, "normal"), Triple("Bold", 700, "normal"))
+	.joinToString("") { (file, weight, fontStyle) ->
+		"@font-face{font-family:'JetBrains Mono';font-style:$fontStyle;font-weight:$weight;font-display:swap;" +
+			"src:url(https://cdn.jsdelivr.net/gh/JetBrains/JetBrainsMono@2.304/fonts/webfonts/JetBrainsMono-$file.woff2) format('woff2')}"
+	}
+
 val markdownConvertOutputDir = layout.buildDirectory.dir("generated/kobweb/markdown/convert/src/jsMain/kotlin")
 
 tasks.matching { it.name == "kobwebxMarkdownConvert" }.configureEach {
@@ -291,11 +302,9 @@ kobweb {
 					link(href = "/feed.xml", rel = "alternate", type = "application/rss+xml") {
 						attributes["title"] = "Pierre Roy's Blog"
 					}
-					link(rel="preconnect", href="https://fonts.googleapis.com")
 					link(href = "https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,300..800;1,300..800&display=swap", rel = "stylesheet")
-					link(href = "/JetBrainsMono.css", rel = "preload", htmlAs = LinkAs.style) {
-						attributes += "fetchpriority" to "high"
-						onLoad = "this.rel='stylesheet'"
+					style {
+						unsafe { raw(jetBrainsMonoFaces) }
 					}
 
 					script(src = "https://www.googletagmanager.com/gtag/js?id=G-TS3BHPVFKK", type = "text/javascript") {
