@@ -42,6 +42,7 @@ private val prism by lazy {
 		script.addEventListener("load", { resolve(Unit) })
 	}.then {
 		extendGrammars()
+		mcfunctionGrammar()
 		/** Prism escapes the code of a language it has no grammar for, then runs `before-insert`, so line numbers and the copy button still come from Prism. */
 		Prism.hooks.add("before-insert") { env ->
 			if (env.language in LITHE_LANGUAGES) env.highlightedCode = highlight(env.code, env.language)
@@ -73,6 +74,94 @@ private fun extendGrammars(): Unit = js("""
 		'lambda-call': { pattern: /\b[a-z_]\w*(?=\s*\{)/, alias: 'function' },
 		'lambda-parameter': { pattern: /(\{\s*)[\w\s,()]+?(?=\s*->)/, lookbehind: true, alias: 'parameter', inside: { punctuation: /[(),]/ } }
 	});
+""")
+
+/**
+ * Adds the `mcfunction` grammar of the Kore website, one command per line. Token order is matching order: the greedy tokens (strings, selectors,
+ * compounds, brackets) run before the word-level ones, which would otherwise match inside them. Aliases reuse the stock token colors, and
+ * the nesting depth of `{}` and `[]` is fixed at 4 because a regex cannot recurse.
+ */
+private fun mcfunctionGrammar(): Unit = js($$"""
+	var BOOLEAN = /\b(?:true|false|True|False)\b/.source;
+	var RANGE = /\.\.\.?/.source;
+	var ESCAPED_STRING = /"(?:\\.|[^\\"\r\n])*"/.source;
+	var QUOTED_STRING = ESCAPED_STRING + '|' + /'(?:\\.|[^\\'\r\n])*'/.source;
+	var NUMBER = /[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?[bBsSlLfFdD]?(?!\w)/.source;
+	var UNQUOTED = /[^{}\[\]"']/.source;
+	var body = UNQUOTED + '|' + QUOTED_STRING;
+	for (var i = 0; i < 4; i++) body = UNQUOTED + '|' + QUOTED_STRING + '|\\{(?:' + body + ')*\\}|\\[(?:' + body + ')*\\]';
+	var BRACKETS = '\\[(?:' + body + ')*\\]';
+	var COMPOUND = '\\{(?:' + body + ')*\\}';
+	var EMBEDDED_NUMBER = '(?<![\\w.])' + NUMBER;
+	var RESOURCE_NAME = /(?<![\w.:\/-])#?[a-z_][a-z0-9_\.-]*:[a-z0-9_\.\/-]+/.source;
+
+	function quotedString() { return { pattern: new RegExp(QUOTED_STRING), greedy: true }; }
+	function resourceName() { return { pattern: new RegExp(RESOURCE_NAME), alias: 'function' }; }
+
+	function compoundBody() {
+		return {
+			placeholder: PLACEHOLDER,
+			quotedKey: { pattern: new RegExp('(?:' + QUOTED_STRING + ')(?=\\s*[:=])'), greedy: true, alias: 'property' },
+			string: quotedString(),
+			property: /[\w.+-]+(?=\s*[:=])/,
+			keyword: /(?<=\[)[BIL](?=;)/,
+			operator: new RegExp(RANGE),
+			number: new RegExp(EMBEDDED_NUMBER),
+			boolean: new RegExp(BOOLEAN),
+			punctuation: /[{}\[\](),;:=]/
+		};
+	}
+
+	function bracketBody() {
+		return {
+			placeholder: PLACEHOLDER,
+			string: quotedString(),
+			compound: { pattern: new RegExp(COMPOUND), greedy: true, inside: compoundBody() },
+			property: /[\w.:\/+-]+(?=\s*=)/,
+			resourceName: resourceName(),
+			operator: new RegExp(RANGE + '|[=!]'),
+			number: new RegExp(EMBEDDED_NUMBER),
+			boolean: new RegExp(BOOLEAN),
+			punctuation: /[{}\[\](),;:]/
+		};
+	}
+
+	function selectorArguments() {
+		return {
+			placeholder: PLACEHOLDER,
+			string: quotedString(),
+			compound: { pattern: new RegExp(COMPOUND), greedy: true, inside: compoundBody() },
+			'selector-tag': { pattern: /\w+(?=\s*=)/, alias: 'keyword' },
+			boolean: new RegExp(BOOLEAN),
+			uuid: /\b[0-9a-fA-F]+(?:-[0-9a-fA-F]+){4}\b/,
+			resourceName: resourceName(),
+			operator: new RegExp(RANGE + '|[=!,]'),
+			number: new RegExp(EMBEDDED_NUMBER),
+			punctuation: /[\[\]]/
+		};
+	}
+
+	var PLACEHOLDER = { pattern: /\$\(\w*\)/, greedy: true, alias: 'symbol' };
+
+	/** Macro lines (`$` prefix, `$(name)` placeholders), the command after `run` and the free text of `say` follow the MinecraftCommands/syntax-mcfunction grammar. */
+	Prism.languages.mcfunction = {
+		comment: { pattern: /^\s*#.*$/m, greedy: true },
+		placeholder: PLACEHOLDER,
+		'say-text': { pattern: /((?:^\s*\$?\s?|\brun\s+)say\s).+/m, lookbehind: true, greedy: true, alias: 'string', inside: { placeholder: PLACEHOLDER } },
+		command: { pattern: /(^\s*\$?\s?|\brun\s+)[a-z_]+(?=\s|$)/m, lookbehind: true, greedy: true, alias: 'keyword' },
+		'macro-prefix': { pattern: /^\s*\$/m, alias: 'interpolation-punctuation' },
+		string: { pattern: new RegExp(ESCAPED_STRING), greedy: true, inside: { placeholder: PLACEHOLDER } },
+		selector: { pattern: new RegExp('@[aenprs](?:' + BRACKETS + ')?'), greedy: true, alias: 'class-name', inside: selectorArguments() },
+		compound: { pattern: new RegExp(COMPOUND), greedy: true, inside: compoundBody() },
+		brackets: { pattern: new RegExp(BRACKETS), greedy: true, inside: bracketBody() },
+		resourceName: resourceName(),
+		'score-holder': { pattern: /(^|\s)[#$%][\w.#%$-]+/, lookbehind: true, alias: 'symbol' },
+		range: { pattern: new RegExp(RANGE), alias: 'operator' },
+		coordinate: { pattern: new RegExp('[~^]|(?<!\\w)' + NUMBER), alias: 'number' },
+		operator: { pattern: /[\-%?!+*<>\/|&=.:,;]/, alias: 'operator' },
+		property: /[\w\-.]+/,
+		punctuation: /[\[\](){}:,]/
+	};
 """)
 
 /** Highlights the code blocks under [container], once Prism has loaded. */

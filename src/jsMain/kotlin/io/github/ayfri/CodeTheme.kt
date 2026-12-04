@@ -57,7 +57,7 @@ object CodeTheme : StyleSheet() {
 			color(commentColor)
 		}
 
-		scope("number", "boolean", "constant", "entity", "parameter") style {
+		scope("number", "boolean", "constant", "entity", "parameter", "uuid") style {
 			color(valueColor)
 		}
 
@@ -95,6 +95,11 @@ object CodeTheme : StyleSheet() {
 		}
 
 		scope("tag") style {
+			color(tagColor)
+		}
+
+		/** The command is already a keyword, so its arguments and the NBT keys take the tag red, as on the Kore website, to stay apart from it. */
+		desc(className("language-mcfunction"), scope("property")) style {
 			color(tagColor)
 		}
 
