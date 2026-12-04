@@ -5,75 +5,90 @@ import com.varabyte.kobweb.compose.css.*
 import com.varabyte.kobweb.core.Page
 import com.varabyte.kobweb.silk.components.icons.lucide.*
 import io.github.ayfri.AppStyle
+import io.github.ayfri.articlesEntries
+import io.github.ayfri.components.Dd
 import io.github.ayfri.components.Dialog
+import io.github.ayfri.components.Dl
+import io.github.ayfri.components.Dt
+import io.github.ayfri.components.Fact
+import io.github.ayfri.components.Figure
 import io.github.ayfri.components.GitHubIcon
 import io.github.ayfri.components.Icon
-import io.github.ayfri.components.IconHeading
-import io.github.ayfri.components.TagList
+import io.github.ayfri.data.REPO_LINK
+import io.github.ayfri.data.portfolioData
 import io.github.ayfri.layouts.PageLayout
 import io.github.ayfri.localImage
 import io.github.ayfri.markdownParagraph
 import io.github.ayfri.tint
+import io.github.ayfri.utils.list
 import io.github.ayfri.utils.revealOnScroll
 import org.jetbrains.compose.web.attributes.ATarget
 import org.jetbrains.compose.web.attributes.target
 import org.jetbrains.compose.web.css.*
-import org.jetbrains.compose.web.css.AlignItems
-import org.jetbrains.compose.web.css.JustifyContent
-import org.jetbrains.compose.web.css.keywords.auto
 import org.jetbrains.compose.web.dom.*
 
-data class PortfolioStat(val label: String, val value: String, val icon: Icon)
-
-val portfolioStats = listOf(
-	PortfolioStat("Started", "June 2022") { LucideSprout() },
-	PortfolioStat("Language", "100% Kotlin") { LucideCode() },
-	PortfolioStat("Framework", "Kobweb + Compose HTML") { LucideLayers() },
-	PortfolioStat("Hosting", "Cloudflare Pages") { LucideCloud() },
+/** What the site is built with: the tool, then what it does here. */
+private val stack = listOf(
+	"Kotlin 2.4" to "Every page, every style rule and the build script.",
+	"Kobweb 0.25" to "Routing, static export and the head, on Compose HTML 1.12.",
+	"esbuild" to "Bundles and minifies the compiled Kotlin/JS modules into one script.",
+	"GitHub data" to "A JSON snapshot on the api branch of the repository, refreshed weekly by a GitHub Actions cron.",
+	"Cloudflare Pages" to "Hosts the static export.",
+	"GitHub Actions" to "Builds and deploys the site on every push to master.",
 )
 
-data class PortfolioSection(val title: String, val icon: Icon, val text: String, val image: String)
+private class PipelineStep(val title: String, val text: String)
 
-val portfolioSections = listOf(
-	PortfolioSection(
-		title = "Why I Built It",
-		icon = { LucideLightbulb() },
-		text = """
-			My school asked for a portfolio to validate the first year, but I wanted more than a template someone could fill in a weekend.
-			Something that could explain what I do, how, and why, beyond a bare GitHub profile.
-		""".trimIndent(),
-		image = localImage("portfolio-1.png"),
+private val pipeline = listOf(
+	PipelineStep(
+		"Download the GitHub data",
+		"The build downloads the snapshot of my repositories and keeps the projects with more than one star or activity in the last three years.",
 	),
-	PortfolioSection(
-		title = "Designing It",
-		icon = { LucidePalette() },
-		text = """
-			The early visual identity started as mockups in Figma, with my internship tutor pushing me on layout and color while I focused on the code.
-			These days the design lives directly in Compose HTML: styling and layout are iterated on in Kotlin itself, no separate design tool.
-		""".trimIndent(),
-		image = localImage("portfolio-2.png"),
+	PipelineStep(
+		"Render the Markdown",
+		"Articles and project READMEs go from Markdown to HTML at build time. The build also writes `llms.txt`, a Markdown copy of every article and the RSS feed.",
 	),
-	PortfolioSection(
-		title = "Building It",
-		icon = { LucideHammer() },
-		text = """
-			Everything is Kotlin: pages, styling, and the build script itself, compiled to JavaScript through [Kobweb](https://kobweb.varabyte.com/) and Compose HTML.
-			One typed language for the whole site means the compiler catches broken links and typo'd CSS colors before they ever ship.
-		""".trimIndent(),
-		image = localImage("portfolio-3.png"),
+	PipelineStep(
+		"Compile and bundle",
+		"Kotlin/JS compiles the pages and the styles, and esbuild bundles and minifies the result into one script.",
 	),
-	PortfolioSection(
-		title = "Shipping It",
-		icon = { LucideRocket() },
-		text = """
-			The site is statically exported with `kobwebExport`, then deployed to Cloudflare Pages straight from GitHub Actions on every push to master.
-			No manual uploads, no dynamic server to maintain, just static files served from the edge.
-		""".trimIndent(),
-		image = localImage("portfolio-4.png"),
+	PipelineStep(
+		"Prerender every page",
+		"`kobwebExport` loads each route in headless Chrome and saves its HTML, project pages included.",
+	),
+	PipelineStep(
+		"Deploy",
+		"GitHub Actions publishes the export to Cloudflare Pages on every push to master.",
 	),
 )
 
-val techBadges = listOf("Kotlin 2.4", "Kobweb 0.25", "Compose HTML 1.12", "Gradle 9.8", "GitHub Actions", "Cloudflare Pages")
+/** What the browser does with the exported site. */
+private val browser = listOf(
+	"Paint" to "The prerendered HTML shows up first, before any script has run.",
+	"Render" to "Compose renders the page again once the script has loaded.",
+	"Adopt" to "Article and README bodies are taken from the prerendered HTML instead of being shipped in the JavaScript.",
+	"Navigate" to "Page changes use view transitions.",
+)
+
+/**
+ * Label and value of the measured facts, in the order of [measureIcons]. Measured on 2026-12-04 on the export: Brotli level 11 of the site
+ * script, median of 10 warm loads with 4x CPU throttling (`scripts/perf/perf.ts`). Update them when the bundle changes a lot.
+ */
+val portfolioMeasures = listOf(
+	"KB of JavaScript (Brotli)" to "256",
+	"s of script on the home page, 4x slower CPU" to "1.7",
+)
+
+private val measureIcons = listOf<Icon>({ LucideCode() }, { LucideClock() })
+
+private class Screenshot(val image: String, val caption: String)
+
+private val screenshots = listOf(
+	Screenshot(localImage("portfolio-1.png"), "Where it started: my GitHub profile README, which linked to an older portfolio."),
+	Screenshot(localImage("portfolio-2.png"), "A Figma mockup of the skills page, with the navbar, the skill cards and the contact form."),
+	Screenshot(localImage("portfolio-3.png"), "The first Compose HTML code in IntelliJ, from August 2022, with a hand-written router and a custom marked renderer."),
+	Screenshot(localImage("portfolio-4.png"), "A GitHub Pages build and deployment of the Ayfri.github.io repository, 49 seconds in total."),
+)
 
 @Page("/portfolio/index")
 @Composable
@@ -85,13 +100,13 @@ fun Portfolio() {
 		Style(PortfolioStyle)
 
 		Div({
-			classes(PortfolioStyle.portfolio)
+			classes(AppStyle.sections, PortfolioStyle.container)
 		}) {
-			Section({
-				classes(PortfolioStyle.intro)
+			Header({
+				classes(PortfolioStyle.header)
 			}) {
 				H1({
-					classes(AppStyle.title)
+					classes(AppStyle.title, PortfolioStyle.title)
 				}) {
 					Text("This portfolio")
 				}
@@ -103,10 +118,11 @@ fun Portfolio() {
 						No HTML files, no CSS files, no JavaScript I wrote by hand, every page and every style rule is Kotlin compiled to JavaScript through [Kobweb](https://kobweb.varabyte.com/) and Compose HTML.
 					""".trimIndent(), true
 					)
+					classes(PortfolioStyle.intro)
 				})
 
 				Div({
-					classes(PortfolioStyle.introActions)
+					classes(PortfolioStyle.actions)
 				}) {
 					A("/articles/building-this-portfolio/", {
 						classes(AppStyle.button, AppStyle.primaryButton)
@@ -115,7 +131,7 @@ fun Portfolio() {
 						LucideArrowRight()
 					}
 
-					A("https://github.com/Ayfri/Portfolio", {
+					A(REPO_LINK, {
 						classes(AppStyle.button)
 						target(ATarget.Blank)
 					}) {
@@ -126,94 +142,141 @@ fun Portfolio() {
 			}
 
 			Section({
-				classes(PortfolioStyle.stats)
+				classes(PortfolioStyle.section)
 			}) {
-				portfolioStats.forEach { stat ->
-					Div({
-						classes(AppStyle.litCard, PortfolioStyle.statTile)
-					}) {
-						stat.icon()
-						Div {
-							P({
-								classes(PortfolioStyle.statValue)
-							}) {
-								Text(stat.value)
-							}
-							P({
-								classes(PortfolioStyle.statLabel)
-							}) {
-								Text(stat.label)
-							}
+				H2({ classes(PortfolioStyle.heading) }) { Text("Stack") }
+
+				Div({
+					classes(PortfolioStyle.rows)
+				}) {
+					Dl {
+						stack.forEach { (name, text) ->
+							Dt { Text(name) }
+							Dd { Text(text) }
 						}
 					}
 				}
 			}
 
-			Div({
-				classes(PortfolioStyle.features)
+			Section({
+				classes(PortfolioStyle.section)
 			}) {
-				portfolioSections.forEachIndexed { index, section ->
-					Div({
-						classes(PortfolioStyle.feature)
-						if (index % 2 == 0) classes(PortfolioStyle.featureReverse)
-					}) {
-						val dialogId = "portfolio-image-$index"
-						val alt = "${section.title} screenshot"
+				H2({ classes(PortfolioStyle.heading) }) { Text("From source to page") }
 
-						Button({
-							classes(PortfolioStyle.featureImage)
-							attr("aria-label", "Enlarge the ${section.title.lowercase()} screenshot")
-							attr("command", "show-modal")
-							attr("commandfor", dialogId)
-						}) {
-							Img(section.image, alt) { attr("loading", "lazy") }
-							LucideExpand()
+				Ol({
+					classes(PortfolioStyle.steps)
+				}) {
+					pipeline.forEachIndexed { index, step ->
+						Li {
+							Span({
+								classes(AppStyle.monoFont, PortfolioStyle.stepNumber)
+								attr("aria-hidden", "true")
+							}) {
+								Text("0${index + 1}")
+							}
+
+							Div {
+								B { Text(step.title) }
+								P({
+									markdownParagraph(step.text)
+								})
+							}
 						}
+					}
+				}
 
-						Dialog({
-							classes(PortfolioStyle.lightbox)
-							id(dialogId)
-							attr("closedby", "any")
+				H3({ classes(PortfolioStyle.subheading) }) { Text("Then, in the browser") }
+
+				Div({
+					classes(PortfolioStyle.rows)
+				}) {
+					Dl {
+						browser.forEach { (name, text) ->
+							Dt { Text(name) }
+							Dd { Text(text) }
+						}
+					}
+				}
+			}
+
+			Section({
+				classes(PortfolioStyle.section)
+			}) {
+				H2({ classes(PortfolioStyle.heading) }) { Text("In numbers") }
+
+				Ul({
+					classes(AppStyle.facts)
+				}) {
+					Fact({ LucidePenTool() }, articlesEntries.size.toString(), "articles")
+					Fact({ LucideGitBranch() }, portfolioData.repos.size.toString(), "project pages")
+					portfolioMeasures.forEachIndexed { index, (label, value) ->
+						Fact(measureIcons[index], value, label)
+					}
+				}
+			}
+
+			Section({
+				classes(PortfolioStyle.section)
+			}) {
+				H2({ classes(PortfolioStyle.heading) }) { Text("How it looked") }
+
+				P({
+					markdownParagraph("Four captures from the start of the project, click one to enlarge it. The later versions are in [the full story](/articles/building-this-portfolio/).")
+					classes(PortfolioStyle.lead)
+				})
+
+				Div({
+					classes(PortfolioStyle.shots)
+				}) {
+					screenshots.forEachIndexed { index, shot ->
+						Figure({
+							classes(PortfolioStyle.shot)
 						}) {
+							val dialogId = "portfolio-image-$index"
+
 							Button({
-								attr("aria-label", "Close")
-								attr("command", "close")
+								classes(PortfolioStyle.shotButton)
+								attr("aria-label", "Enlarge screenshot ${index + 1}")
+								attr("command", "show-modal")
 								attr("commandfor", dialogId)
 							}) {
-								Img(section.image, alt)
+								Img(shot.image, shot.caption) { attr("loading", "lazy") }
+								LucideExpand()
 							}
-						}
 
-						Div({
-							classes(PortfolioStyle.featureText)
-						}) {
-							IconHeading(section.icon, section.title)
+							Dialog({
+								classes(PortfolioStyle.lightbox)
+								id(dialogId)
+								attr("closedby", "any")
+							}) {
+								Button({
+									attr("aria-label", "Close")
+									attr("command", "close")
+									attr("commandfor", dialogId)
+								}) {
+									Img(shot.image, shot.caption)
+								}
+							}
 
-							P({
-								markdownParagraph(section.text, true)
-							})
+							P { Text(shot.caption) }
 						}
 					}
 				}
 			}
 
 			Section({
-				classes(PortfolioStyle.techStack)
+				classes(PortfolioStyle.section)
 			}) {
-				IconHeading({ LucideLayers() }, "Built with")
+				H2({ classes(PortfolioStyle.heading) }) { Text("What's next") }
 
-				TagList(techBadges, PortfolioStyle.techStackList)
-			}
-
-			Section({
-				classes(PortfolioStyle.outro)
-			}) {
 				P({
 					markdownParagraph(
 						"""
-						Want the deep dive, the actual code samples, and why I'd still pick a boring stack for a team project? Read [how this portfolio was built](/articles/building-this-portfolio/).
-					""".trimIndent(), true
+						I built [Lithe](/articles/imagining-lithe/), a Kotlin web framework where a component is one file of HTML, Kotlin and scoped CSS.
+						This portfolio will move to it once it is stable.
+					""".trimIndent()
 					)
+					classes(PortfolioStyle.lead)
 				})
 			}
 		}
@@ -221,119 +284,146 @@ fun Portfolio() {
 }
 
 object PortfolioStyle : StyleSheet() {
-	val portfolio by style {
+	val container by style {
+		maxWidth(64.cssRem)
+	}
+
+	val header by style {
+		marginBottom(1.cssRem)
+	}
+
+	val title by style {
+		marginBottom(.8.cssRem)
+	}
+
+	val intro by style {
+		fontSize(1.15.cssRem)
+		margin(0.px, 0.px, 1.6.cssRem)
+		maxWidth(44.cssRem)
+	}
+
+	val actions by style {
 		display(DisplayStyle.Flex)
-		flexDirection(FlexDirection.Column)
-		alignItems(AlignItems.Center)
-		gap(3.cssRem)
+		flexWrap(FlexWrap.Wrap)
+		gap(.75.cssRem)
+	}
 
-		padding(2.cssRem)
+	val section by style {
+		paddingTop(3.5.cssRem)
+	}
 
-		media(mediaMaxWidth(AppStyle.mobileSecondBreak)) {
-			self {
-				padding(1.2.cssRem, .8.cssRem)
+	val heading by style {
+		borderBottom(1.px, LineStyle.Solid, Color(AppStyle.BORDER_COLOR))
+		color(Color.white)
+		fontSize(1.6.cssRem)
+		margin(0.px, 0.px, 1.2.cssRem)
+		paddingBottom(.9.cssRem)
+	}
+
+	val subheading by style {
+		color(Color.white)
+		fontSize(1.15.cssRem)
+		margin(2.cssRem, 0.px, .8.cssRem)
+	}
+
+	val lead by style {
+		color(Color(AppStyle.TEXT_MUTED_COLOR))
+		margin(0.px, 0.px, 1.4.cssRem)
+		maxWidth(44.cssRem)
+	}
+
+	/** Wrapper of a `dl`, which takes no class: a name column and a text column, a hairline over every row. */
+	val rows by style {
+		"dl" {
+			display(DisplayStyle.Grid)
+			gap(0.px, 1.5.cssRem)
+			gridTemplateColumns("12rem minmax(0, 1fr)")
+			margin(0.px)
+		}
+
+		list("dt", "dd") style {
+			borderTop(1.px, LineStyle.Solid, Color(AppStyle.BORDER_COLOR))
+			padding(.8.cssRem, 0.px)
+		}
+
+		"dt" {
+			color(Color.white)
+			fontFamily(AppStyle.MONO_FONT_FAMILY, "monospace")
+			fontSize(.95.cssRem)
+			fontWeight(600)
+		}
+
+		"dd" {
+			color(Color(AppStyle.TEXT_MUTED_COLOR))
+			margin(0.px)
+		}
+
+		media(mediaMaxWidth(AppStyle.mobileThirdBreak)) {
+			"dl" {
+				gridTemplateColumns("minmax(0, 1fr)")
+			}
+
+			"dt" {
+				paddingBottom(0.px)
+			}
+
+			"dd" {
+				borderTop(0.px, LineStyle.None, Color.transparent)
+				paddingTop(.2.cssRem)
 			}
 		}
 	}
 
-	/** Narrower column for prose (intro/outro paragraphs, tech stack blurb). */
-	val textWidth = 44.cssRem
+	val steps by style {
+		listStyle(ListStyle.None)
+		margin(0.px)
+		padding(0.px)
 
-	/** Wider column for visual blocks (stats grid, image/text feature rows). */
-	val wideWidth = 68.cssRem
+		"li" {
+			borderTop(1.px, LineStyle.Solid, Color(AppStyle.BORDER_COLOR))
+			display(DisplayStyle.Grid)
+			gap(1.cssRem)
+			gridTemplateColumns("2.4rem minmax(0, 1fr)")
+			padding(1.cssRem, 0.px)
+			revealOnScroll()
+		}
 
-	val intro by style {
-		display(DisplayStyle.Flex)
-		flexDirection(FlexDirection.Column)
-		alignItems(AlignItems.Center)
-		gap(1.5.cssRem)
-		maxWidth(textWidth)
-		textAlign(TextAlign.Center)
-
-		"h1" {
-			margin(1.cssRem, 0.px, 0.px)
+		"b" {
+			color(Color.white)
+			display(DisplayStyle.Block)
+			marginBottom(.2.cssRem)
 		}
 
 		"p" {
-			lineHeight(1.6.cssRem)
-			fontSize(1.05.cssRem)
+			color(Color(AppStyle.TEXT_MUTED_COLOR))
 			margin(0.px)
 		}
 	}
 
-	val introActions by style {
-		display(DisplayStyle.Flex)
-		flexDirection(FlexDirection.Row)
-		gap(1.cssRem)
-		flexWrap(FlexWrap.Wrap)
-		justifyContent(JustifyContent.Center)
+	val stepNumber by style {
+		color(Color(AppStyle.VIOLET_COLOR))
+		fontSize(.9.cssRem)
 	}
 
-	val stats by style {
+	val shots by style {
 		display(DisplayStyle.Grid)
 		gap(1.2.cssRem)
 		gridTemplateColumns {
 			repeat(GridEntry.Repeat.Auto.Type.AutoFit) {
-				minmax(13.cssRem, 1.fr)
+				minmax(14.cssRem, 1.fr)
 			}
 		}
-		maxWidth(wideWidth)
-		width(100.percent)
 	}
 
-	val statTile by style {
-		alignItems(AlignItems.Center)
-		borderRadius(.8.cssRem)
-		display(DisplayStyle.Flex)
-		gap(1.cssRem)
-		padding(1.2.cssRem)
-
-		"svg" {
-			color(Color(AppStyle.VIOLET_COLOR))
-			fontSize(1.3.cssRem)
-		}
-
-		"p" {
-			margin(0.px)
-		}
-	}
-
-	val statValue by style {
-		fontWeight(700)
-	}
-
-	val statLabel by style {
-		color(Color(AppStyle.TEXT_MUTED_COLOR))
-		fontSize(.85.cssRem)
-	}
-
-	val features by style {
-		display(DisplayStyle.Flex)
-		flexDirection(FlexDirection.Column)
-		gap(3.cssRem)
-		maxWidth(wideWidth)
-		width(100.percent)
-	}
-
-	val feature by style {
-		alignItems(AlignItems.Center)
-		display(DisplayStyle.Flex)
-		flexDirection(FlexDirection.Row)
-		gap(2.5.cssRem)
+	val shot by style {
+		margin(0.px)
+		minWidth(0.px)
 		revealOnScroll()
 
-		media(mediaMaxWidth(AppStyle.mobileFirstBreak)) {
-			self {
-				flexDirection(FlexDirection.Column)
-			}
-		}
-	}
-
-	val featureReverse by style {
-		media(mediaMinWidth(AppStyle.mobileFirstBreak + 1.px)) {
-			self {
-				flexDirection(FlexDirection.RowReverse)
-			}
+		"p" {
+			color(Color(AppStyle.TEXT_MUTED_COLOR))
+			fontSize(.9.cssRem)
+			margin(.7.cssRem, 0.px, 0.px)
 		}
 	}
 
@@ -345,12 +435,10 @@ object PortfolioStyle : StyleSheet() {
 	}
 
 	/** Thumbnail button opening its [lightbox], the expand icon only shows up on hover or keyboard focus. */
-	val featureImage by style {
+	val shotButton by style {
 		backgroundColor(Color.transparent)
 		cursor(Cursor.ZoomIn)
 		display(DisplayStyle.Block)
-		flex(3)
-		minWidth(0.px)
 		padding(0.px)
 		position(Position.Relative)
 		width(100.percent)
@@ -360,11 +448,13 @@ object PortfolioStyle : StyleSheet() {
 			borderRadius(.6.cssRem)
 			boxSizing(BoxSizing.BorderBox)
 			display(DisplayStyle.Block)
-			height(auto)
+			objectFit(ObjectFit.Cover)
+			property("aspect-ratio", "16 / 10")
+			property("object-position", "top left")
 			width(100.percent)
 
 			transitions {
-				properties("border-color", "box-shadow") {
+				properties("border-color") {
 					duration(.25.s)
 				}
 			}
@@ -390,7 +480,6 @@ object PortfolioStyle : StyleSheet() {
 
 		group(desc(hover(self), "img"), desc(self + focusVisible, "img")) style {
 			borderColor(Color(tint(AppStyle.VIOLET_COLOR, 70)))
-			boxShadow("0 14px 40px -14px ${tint(AppStyle.VIOLET_COLOR, 50)}")
 		}
 
 		group(desc(hover(self), "svg"), desc(self + focusVisible, "svg")) style {
@@ -427,50 +516,6 @@ object PortfolioStyle : StyleSheet() {
 			display(DisplayStyle.Block)
 			maxHeight(90.vh)
 			maxWidth(94.vw)
-		}
-	}
-
-	val featureText by style {
-		flex(2)
-
-		"h2" {
-			color(Color.white)
-			fontSize(1.5.cssRem)
-			margin(0.px, 0.px, .8.cssRem)
-		}
-
-		"p" {
-			color(Color(AppStyle.TEXT_MUTED_COLOR))
-			margin(0.px)
-		}
-	}
-
-	val techStack by style {
-		display(DisplayStyle.Flex)
-		flexDirection(FlexDirection.Column)
-		alignItems(AlignItems.Center)
-		gap(1.5.cssRem)
-		maxWidth(textWidth)
-		textAlign(TextAlign.Center)
-
-		"h2" {
-			color(Color.white)
-			fontSize(1.6.cssRem)
-			margin(0.px)
-		}
-	}
-
-	val techStackList by style {
-		gap(.6.cssRem)
-		justifyContent(JustifyContent.Center)
-	}
-
-	val outro by style {
-		maxWidth(textWidth)
-		textAlign(TextAlign.Center)
-
-		"p" {
-			lineHeight(1.5.cssRem)
 		}
 	}
 }
