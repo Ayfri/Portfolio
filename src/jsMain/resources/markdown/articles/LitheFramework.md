@@ -186,8 +186,8 @@ I didn't want Lithe to be an island of its own (pun intended). It plugs into wha
 
 - **Kobweb.** A `.lithe` file under `pages` is a page, and a component is a composable that Markdown pages can render. The Lithe website itself is a Kobweb site written with Lithe.
 - **Compose HTML.** Components and composables mount each other.
-- **Ktor.** `call.respondLithe { ... }` renders a page on each request, and the browser hydrates its islands only.
-- **Gradle.** A plugin compiles `.lithe` files in a Compose project, or for a server and its client.
+- **Ktor.** `call.respondLithe { ... }` renders a page on each request, and the browser hydrates its islands only. The Ktor module is in the repository and comes with the release after 0.1.0.
+- **Gradle.** A plugin compiles `.lithe` files in a Compose project. Its server mode, for a Ktor server and its client, comes with that same release.
 
 ## Questions I got
 
