@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="960" height="300" role="img" aria-label="From the browser to OpenAI and back, then into IndexedDB and two OPFS folders">
+<defs>
+	<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#A7A0BD"/></marker>
+</defs>
+<style>
+	text { font-family: "Source Sans 3", "Segoe UI", system-ui, sans-serif; fill: #ECE9F5; font-size: 15px; }
+	.m { fill: #A7A0BD; font-size: 13px; }
+	.mono { font-family: "JetBrains Mono", Consolas, ui-monospace, monospace; font-size: 13px; }
+	.t { font-weight: 600; }
+	.box { fill: #151226; stroke: #D9CCFF38; stroke-width: 1; }
+	.line { stroke: #A7A0BD; stroke-width: 1.5; fill: none; marker-end: url(#a); }
+</style>
+<rect width="960" height="300" rx="12" fill="#0B0916"/>
+
+<rect class="box" x="24" y="100" width="190" height="100" rx="8"/>
+<text class="t" x="40" y="128">Browser tab</text>
+<text class="m" x="40" y="152">prompt and options</text>
+<text class="m" x="40" y="172">key from localStorage</text>
+
+<rect class="box" x="300" y="100" width="190" height="100" rx="8" stroke="#3EE6F0"/>
+<text class="t" x="316" y="128">api.openai.com</text>
+<text class="mono m" x="316" y="152">/v1/images/generations</text>
+<text class="mono m" x="316" y="172">/v1/images/edits</text>
+
+<rect class="box" x="576" y="100" width="150" height="100" rx="8" stroke="#A67CF5"/>
+<text class="t" x="592" y="128">gallery.add</text>
+<text class="m" x="592" y="152">base64 to Blob</text>
+<text class="m" x="592" y="172">real cost from usage</text>
+
+<rect class="box" x="790" y="24" width="146" height="72" rx="8"/>
+<text class="t" x="804" y="50">IndexedDB</text>
+<text class="m" x="804" y="70">one row per image</text>
+<text class="m" x="804" y="88">prompt, size, cost</text>
+
+<rect class="box" x="790" y="114" width="146" height="72" rx="8"/>
+<text class="t" x="804" y="140">OPFS images/</text>
+<text class="m" x="804" y="160">the original file</text>
+
+<rect class="box" x="790" y="204" width="146" height="72" rx="8"/>
+<text class="t" x="804" y="230">OPFS thumbs/</text>
+<text class="m" x="804" y="250">640 px WebP</text>
+<text class="m" x="804" y="268">built in background</text>
+
+<path class="line" d="M214 138H296"/>
+<path class="line" d="M490 138H572"/>
+<path class="line" d="M726 150H786"/>
+<path class="line" d="M726 128C750 128 758 60 786 60"/>
+<path class="line" d="M726 172C750 172 758 240 786 240"/>
+
+<text class="m" x="255" y="128" text-anchor="middle">fetch</text>
+<text class="mono m" x="531" y="128" text-anchor="middle">b64_json</text>
+<text class="m" x="24" y="260">The key only leaves the tab in the request to OpenAI. The grid reads the thumbnail, the viewer reads the original.</text>
+</svg>
