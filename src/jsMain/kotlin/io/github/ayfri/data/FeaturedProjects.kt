@@ -206,36 +206,6 @@ object FeaturedProjectStyle : StyleSheet() {
 		}
 	}
 
-	/** The first project gets the full row on desktop, screenshot beside the text instead of above it. */
-	val heroCard by style {
-		gridColumn(1, -1)
-
-		media(mediaMinWidth(AppStyle.mobileFirstBreak)) {
-			self {
-				flexDirection(FlexDirection.Row)
-				alignItems(AlignItems.Stretch)
-			}
-
-			/** flex-shrink stays on: without it the 960px screenshot keeps its intrinsic width and squeezes the text column. */
-			desc(self, className("thumbnail")) style {
-				flex("1 1 58%")
-				minWidth(0.px)
-				property("aspect-ratio", "auto")
-			}
-
-			desc(self, className("content")) style {
-				flex("1 1 42%")
-				minWidth(0.px)
-				justifyContent(JustifyContent.Center)
-				padding(2.cssRem)
-			}
-
-			desc(self, className("tagline")) style {
-				fontSize(1.05.cssRem)
-			}
-		}
-	}
-
 	val thumbnail by style {
 		backgroundColor(Color(AppStyle.CONTENT_BACKGROUND_COLOR))
 		borderBottom(1.px, LineStyle.Solid, Color(AppStyle.BORDER_COLOR))
@@ -288,6 +258,39 @@ object FeaturedProjectStyle : StyleSheet() {
 		color(Color(AppStyle.TEXT_MUTED_COLOR))
 		fontSize(0.95.cssRem)
 		lineHeight(1.55.number)
+	}
+
+	/**
+	 * The first project gets the full row on desktop, screenshot beside the text instead of above it. Declared after the classes it targets,
+	 * which are still unset while the object initializes the properties above them.
+	 */
+	val heroCard by style {
+		gridColumn(1, -1)
+
+		media(mediaMinWidth(AppStyle.mobileFirstBreak)) {
+			self {
+				flexDirection(FlexDirection.Row)
+				alignItems(AlignItems.Stretch)
+			}
+
+			/** flex-shrink stays on: without it the 960px screenshot keeps its intrinsic width and squeezes the text column. */
+			desc(self, className(thumbnail)) style {
+				flex("1 1 58%")
+				minWidth(0.px)
+				property("aspect-ratio", "auto")
+			}
+
+			desc(self, className(content)) style {
+				flex("1 1 42%")
+				minWidth(0.px)
+				justifyContent(JustifyContent.Center)
+				padding(2.cssRem)
+			}
+
+			desc(self, className(tagline)) style {
+				fontSize(1.05.cssRem)
+			}
+		}
 	}
 
 	/** Stays above the stretched title link so both buttons keep their own targets. */
