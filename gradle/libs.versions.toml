@@ -6,7 +6,6 @@ esbuild = "0.28.2"
 kobweb = "0.25.1"
 kotlin = "2.4.21"
 kotlinx-wrappers = "2026.11.2"
-marked = "18.2.1"
 
 [libraries]
 commonmark = { module = "org.commonmark:commonmark", version.ref = "commonmark" }

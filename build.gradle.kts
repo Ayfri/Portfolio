@@ -502,7 +502,6 @@ kotlin {
 				implementation(libs.kobweb.core)
 				implementation(libs.kobwebx.silk.icons.lucide)
 				implementation(libs.kotlinx.wrappers.browser)
-				implementation(npm("marked", libs.versions.marked.get()))
 			}
 		}
 	}
@@ -765,11 +764,11 @@ mapOf(
 		val script = layout.buildDirectory.file("site-bundle/${mode.lowercase()}/portfolio.js")
 
 		inputs.dir(linked).withPropertyName("linked")
-		/** The lock the install writes stands for the npm packages the bundle takes in, esbuild and `marked`. */
+		/** The lock the install writes stands for the npm packages the bundle takes in. */
 		inputs.files(tasks.named("kotlinNpmInstall")).withPropertyName("npmInstall")
 		outputs.dir(script.map { it.asFile.parentFile }).withPropertyName("bundle")
 
-		// The linked modules sit outside the npm workspace, `marked` resolves through NODE_PATH.
+		// The linked modules sit outside the npm workspace, the npm packages they import resolve through NODE_PATH.
 		environment("NODE_PATH", nodeModules.asFile.path)
 		executable(project.extensions.getByType<NodeJsEnvSpec>().executable.get())
 		args(nodeModules.file("esbuild/bin/esbuild").asFile.path, "--bundle", "--format=iife", "--log-level=warning")
