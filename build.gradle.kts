@@ -251,7 +251,7 @@ object Articles {
 
 	fun read(dir: File) = (dir.listFiles() ?: emptyArray()).filter { it.extension == "md" }.sortedBy { it.name }.map(::Source)
 
-	private fun String.literal() = "\"" + replace("\\", "\\\\").replace("\"", "\\\"").replace("$", """${'$'}{"$"}""") + "\""
+	private fun String.literal() = "\"" + replace("\\", "\\\\").replace("\"", "\\\"").replace("$", $$"""${"$"}""") + "\""
 
 	/** Dates are formatted as "2023-11-13" and become midnight in Paris, e.g. "2023-11-13T00:00:00+01:00". */
 	private fun String.atParisMidnight() =
@@ -353,9 +353,9 @@ val downloadDataTask = tasks.register("downloadData") {
 				listOf(
 					"package io.github.ayfri.data",
 					"",
-					"internal val portfolioSnapshotJson = ${'"'}${'"'}${'"'}",
-					json.replace("${'$'}", "${'$'}{'${'$'}'}"),
-					"${'"'}${'"'}${'"'}",
+					"internal val portfolioSnapshotJson = \"\"\"",
+					json.replace("$", $$"""${'$'}"""),
+					"\"\"\"",
 				).joinToString("\n")
 			)
 		}
