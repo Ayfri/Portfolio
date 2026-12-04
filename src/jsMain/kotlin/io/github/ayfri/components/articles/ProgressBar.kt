@@ -5,6 +5,7 @@ import com.varabyte.kobweb.compose.css.*
 import com.varabyte.kobweb.silk.components.icons.lucide.LucideArrowUp
 import io.github.ayfri.AppStyle
 import io.github.ayfri.components.HeaderStyle
+import io.github.ayfri.layouts.articleTwoColumnsBreak
 import io.github.ayfri.utils.size
 import kotlinx.browser.window
 import org.jetbrains.compose.web.css.*
@@ -52,8 +53,14 @@ object ScrollStyle : StyleSheet() {
 		}
 	}
 
-	/** Sits on the header's bottom edge, so it never covers the navigation. */
+	/** Sits on the header's bottom edge, so it never covers the navigation. Wide screens follow the progress rule of the outline instead. */
 	val progress by style {
+		media(mediaMinWidth(articleTwoColumnsBreak)) {
+			self {
+				display(DisplayStyle.None)
+			}
+		}
+
 		backgroundColor(Color(AppStyle.ACCENT_COLOR))
 		height(2.px)
 		left(0.px)

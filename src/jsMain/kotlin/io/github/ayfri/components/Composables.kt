@@ -102,6 +102,19 @@ private val dialogBuilder = ElementBuilder.createBuilder<HTMLElement>("dialog")
 @Composable
 fun Dialog(attrs: AttrsScope<HTMLElement>.() -> Unit, content: ContentBuilder<HTMLElement>) = TagElement(dialogBuilder, attrs, content)
 
+private val detailsBuilder = ElementBuilder.createBuilder<HTMLElement>("details")
+private val summaryBuilder = ElementBuilder.createBuilder<HTMLElement>("summary")
+private val figureBuilder = ElementBuilder.createBuilder<HTMLElement>("figure")
+
+@Composable
+fun Details(attrs: AttrsScope<HTMLElement>.() -> Unit, content: ContentBuilder<HTMLElement>) = TagElement(detailsBuilder, attrs, content)
+
+@Composable
+fun Summary(attrs: AttrsScope<HTMLElement>.() -> Unit, content: ContentBuilder<HTMLElement>) = TagElement(summaryBuilder, attrs, content)
+
+@Composable
+fun Figure(attrs: AttrsScope<HTMLElement>.() -> Unit, content: ContentBuilder<HTMLElement>) = TagElement(figureBuilder, attrs, content)
+
 @Composable
 fun CodeBlock(text: String, lang: String) {
 	Pre {
