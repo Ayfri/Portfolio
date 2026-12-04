@@ -117,6 +117,8 @@ data class BlogEntry(
 	val navTitle: String,
 	val keywords: List<String>,
 	val dateModified: String,
+	/** The `image` of the front matter, the cover the layout draws above the article and its share image. */
+	val image: String?,
 )
 
 val markdownConvertOutputDir = layout.buildDirectory.dir("generated/kobweb/markdown/convert/src/jsMain/kotlin")
@@ -203,7 +205,8 @@ kobweb {
 					desc = desc,
 					navTitle = navTitle,
 					keywords = field("keywords")?.split(Regex(",\\s*")) ?: emptyList(),
-					dateModified = dateModified.atParisMidnight()
+					dateModified = dateModified.atParisMidnight(),
+					image = field("image"),
 				)
 			}
 
@@ -223,7 +226,7 @@ kobweb {
 					val headings = headingRegex.findAll(content.replace(codeBlockRegex, "")).joinToString {
 						"${it.groupValues[1].length} to ${it.groupValues[2].trim().literal()}"
 					}
-					val image = markdownImageRegex.find(content)?.groupValues?.get(1)?.literal()
+					val image = (entry.image ?: markdownImageRegex.find(content)?.groupValues?.get(1))?.literal()
 
 					appendLine("	ArticleEntry(${entry.path.literal()},")
 					appendLine("		\"${entry.date}\",")
@@ -490,9 +493,11 @@ val generateLlmsFilesTask = tasks.register("generateLlmsFiles") {
 			val created: String,
 			val body: String,
 			val modified: String,
+			val image: String?,
 		) {
 			val url = "$baseUrl/articles/$slug/"
-			val markdown = "# $title\n\n> $description\n\nPublished $created, updated $modified. Canonical: $url\n\n$body\n"
+			private val cover = image?.let { "![$title]($baseUrl$it)\n\n" }.orEmpty()
+			val markdown = "# $title\n\n> $description\n\nPublished $created, updated $modified. Canonical: $url\n\n$cover$body\n"
 		}
 
 		/** A missing field fails the build: `ArticleLayout` always links the Markdown copy, which would be a 404. */
@@ -519,6 +524,7 @@ val generateLlmsFilesTask = tasks.register("generateLlmsFiles") {
 				description = fields.getValue("description"),
 				created = created,
 				modified = fields["date-modified"] ?: created,
+				image = fields["image"],
 				body = lines.drop(end + 1).joinToString("\n").trim().replace(rootRelativeLink, "]($baseUrl/"),
 			)
 		}.sortedWith(compareByDescending<Article> { it.created }.thenBy { it.title })

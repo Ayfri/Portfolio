@@ -3,6 +3,7 @@ package io.github.ayfri.layouts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.varabyte.kobweb.compose.css.*
+import com.varabyte.kobweb.compose.css.functions.min
 import com.varabyte.kobweb.core.AppGlobals
 import com.varabyte.kobweb.core.rememberPageContext
 import com.varabyte.kobwebx.markdown.markdown
@@ -86,6 +87,16 @@ fun ArticleLayout(content: @Composable () -> Unit) {
 				H1 { Text(title) }
 
 				TagList(keywordsList)
+
+				/** The size attributes reserve the 1200x630 box of the share image before it loads, and it is the largest paint of the page. */
+				field("image")?.let { cover ->
+					Img(cover, title) {
+						classes(MarkdownStyle.cover)
+						attr("width", "1200")
+						attr("height", "630")
+						attr("fetchpriority", "high")
+					}
+				}
 			}
 
 			if (headings.isNotEmpty()) TableOfContents(headings)
@@ -221,6 +232,24 @@ object MarkdownStyle : StyleSheet() {
 			"h2" {
 				fontSize(1.45.cssRem)
 			}
+		}
+	}
+
+	/**
+	 * Wider than the text column it sits in: centered on the column and capped by the viewport, so it stays almost full-bleed on phones. `img.cover`
+	 * outranks the `.article img` rule, which would cap it to the column.
+	 */
+	val cover by style {
+		type("img") + self style {
+			display(DisplayStyle.Block)
+			height(autoLength)
+			marginTop(2.2.cssRem)
+			marginLeft(50.percent)
+			borderRadius(1.cssRem)
+			boxShadow(offsetY = 30.px, blurRadius = 90.px, color = Color(tint(AppStyle.VIOLET_COLOR, 18)))
+			maxWidth(MaxWidth.None)
+			translate((-50).percent)
+			width(min(72.cssRem, 100.vw - 2.5.cssRem))
 		}
 	}
 

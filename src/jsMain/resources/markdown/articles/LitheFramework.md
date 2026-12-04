@@ -6,6 +6,7 @@ keywords: lithe, kotlin, kotlin/js, svelte, web framework, single-file component
 date-created: 2026-12-04
 date-modified: 2026-12-04
 root: .layouts.ArticleLayout
+image: /images/articles/imagining-lithe.webp
 routeOverride: /articles/imagining-lithe/index
 ---
 

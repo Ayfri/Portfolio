@@ -6,6 +6,7 @@ keywords: kotlinx.serialization, kotlin serialization, custom serializer, KSeria
 date-created: 2024-12-01
 date-modified: 2026-10-20
 root: .layouts.ArticleLayout
+image: /images/articles/kotlin-advanced-serialization.webp
 routeOverride: /articles/kotlin-advanced-serialization/index
 ---
 

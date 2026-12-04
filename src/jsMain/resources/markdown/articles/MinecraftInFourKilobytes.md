@@ -6,6 +6,7 @@ keywords: 4k-minecraft, minecraft 4k, size coding, code golf, deflate, raw defla
 date-created: 2026-10-20
 date-modified: 2026-10-20
 root: .layouts.ArticleLayout
+image: /images/articles/minecraft-in-four-kilobytes.webp
 routeOverride: /articles/minecraft-in-four-kilobytes/index
 ---
 

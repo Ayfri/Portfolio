@@ -6,6 +6,7 @@ keywords: svelte, svelte 5, state, classes, runes, typescript, atom clicker, sve
 date-created: 2026-02-05
 date-modified: 2026-02-05
 root: .layouts.ArticleLayout
+image: /images/articles/svelte5-state-in-classes.webp
 routeOverride: /articles/svelte5-state-in-classes/index
 ---
 

@@ -6,6 +6,7 @@ keywords: minecraft, datapack, kore, kotlin, tutorial, timer, minecraft scoreboa
 date-created: 2024-05-19
 date-modified: 2026-06-23
 root: .layouts.ArticleLayout
+image: /images/articles/kore-timer.webp
 routeOverride: /articles/kore-timer/index
 ---
 

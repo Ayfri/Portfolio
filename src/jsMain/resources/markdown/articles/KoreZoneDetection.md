@@ -6,6 +6,7 @@ keywords: minecraft, datapack, kore, kotlin, tutorial, zone detection, predicate
 date-created: 2024-05-19
 date-modified: 2026-06-23
 root: .layouts.ArticleLayout
+image: /images/articles/kore-zone-detection.webp
 routeOverride: /articles/kore-zone-detection/index
 ---
 

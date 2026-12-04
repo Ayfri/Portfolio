@@ -6,6 +6,7 @@ keywords: minecraft, datapack, kore, kotlin, tutorial, boss fight, boss bar, ite
 date-created: 2026-06-23
 date-modified: 2026-06-23
 root: .layouts.ArticleLayout
+image: /images/articles/kore-boss-fight.webp
 routeOverride: /articles/kore-boss-fight/index
 ---
 

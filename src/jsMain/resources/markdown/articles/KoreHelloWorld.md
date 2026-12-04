@@ -6,6 +6,7 @@ keywords: minecraft, datapack, kore, kotlin, tutorial, kotlin datapack tutorial,
 date-created: 2024-05-19
 date-modified: 2026-06-23
 root: .layouts.ArticleLayout
+image: /images/articles/kore-hello-world.webp
 routeOverride: /articles/kore-hello-world/index
 ---
 

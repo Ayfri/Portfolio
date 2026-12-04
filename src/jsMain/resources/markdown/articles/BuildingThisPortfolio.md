@@ -6,6 +6,7 @@ keywords: kotlin, kobweb, compose for web, compose html, kotlin/js, static site,
 date-created: 2026-07-10
 date-modified: 2026-11-18
 root: .layouts.ArticleLayout
+image: /images/articles/building-this-portfolio.webp
 routeOverride: /articles/building-this-portfolio/index
 ---
 

@@ -6,6 +6,7 @@ keywords: svelte, sveltekit, openai, gpt-image, images api, opfs, indexeddb, clo
 date-created: 2026-05-01
 date-modified: 2026-05-01
 root: .layouts.ArticleLayout
+image: /images/articles/gpt-images-website.webp
 routeOverride: /articles/gpt-images-website/index
 ---
 

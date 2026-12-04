@@ -84,11 +84,12 @@ keywords: kotlin, kobweb, web
 date-created: 2026-01-01
 date-modified: 2026-01-01
 root: .layouts.ArticleLayout
+image: /images/articles/my-article.webp
 routeOverride: /articles/my-article/index
 ---
 ```
 
-`routeOverride` is the public route. The build fails without `title`, `description` or `routeOverride`, or with a date that is not `yyyy-MM-dd`. An article missing a date or `nav-title` is left out of the article list, and `keywords` is optional.
+`routeOverride` is the public route. The build fails without `title`, `description` or `routeOverride`, or with a date that is not `yyyy-MM-dd`. An article missing a date or `nav-title` is left out of the article list, and `keywords` is optional. `image` is the 1200x630 cover drawn under the title and used as the share image, in WebP or PNG; without it the first image of the article is the share image.
 
 ## Generated files
 

@@ -6,6 +6,7 @@ keywords: minecraft, datapack, datapack generator, kore, sandstone, beet, stewbe
 date-created: 2025-03-02
 date-modified: 2026-02-15
 root: .layouts.ArticleLayout
+image: /images/articles/datapack-generators.webp
 routeOverride: /articles/datapack-generators/index
 ---
 

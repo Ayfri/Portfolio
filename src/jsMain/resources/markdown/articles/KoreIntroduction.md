@@ -6,6 +6,7 @@ keywords: minecraft, datapack, kore, kotlin, tutorial, kotlin dsl minecraft, min
 date-created: 2023-11-13
 date-modified: 2026-06-23
 root: .layouts.ArticleLayout
+image: /images/articles/kore-introduction.webp
 routeOverride: /articles/kore-introduction/index
 ---
 
